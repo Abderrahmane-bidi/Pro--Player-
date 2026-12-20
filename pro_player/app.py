@@ -55,6 +55,7 @@ class ProPlayerApp:
         self.target_box=ttk.Combobox(target,textvariable=self.target_var,state="readonly",width=28)
         self.target_box.pack(side="left",padx=8)
         ttk.Button(target,text="Refresh devices",command=self.refresh_devices).pack(side="left")
+        ttk.Button(target,text="Device info",command=self.show_device_info).pack(side="left",padx=6)
         ttk.Label(outer,text="Activity log").pack(anchor="w",pady=(4,5))
         self.log=tk.Text(outer,height=10,bg="#101c30",fg="#dce8ff",insertbackground="white",relief="flat",wrap="word")
         self.log.pack(fill="both",expand=True)
@@ -95,7 +96,18 @@ class ProPlayerApp:
             serial=self.target_var.get() or None
             self.background(f"Installing APK on {serial or 'connected device'}...",lambda:sdk.install_apk(p,serial))
     def show_devices(self):self.write("ADB devices:\n"+sdk.adb_devices())
-    def restart_adb(self):self.background("Restarting ADB...",sdk.restart_adb)
+    def show_device_info(self):
+        serial=self.target_var.get()
+        if not serial:
+            messagebox.showwarning("No device","Connect or start an Android emulator first.")
+            return
+        self.background(f"Reading device information: {serial}",lambda:sdk.device_status(serial))
+    def restart_adb(self):
+        def task():
+            result=sdk.restart_adb()
+            self.root.after(0,self.refresh_devices)
+            return result
+        self.background("Restarting ADB...",task)
 
 def main():
     root=tk.Tk();ProPlayerApp(root);root.mainloop()
