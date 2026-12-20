@@ -101,6 +101,19 @@ class EmulatorValidationTests(unittest.TestCase):
         self.assertEqual(metrics["memory_available_mb"], 1000)
         self.assertEqual(metrics["uptime_seconds"], "3600.00")
 
+    @patch("pro_player.sdk.find_tool", return_value="/fake/avdmanager")
+    @patch("pro_player.sdk.list_avds", return_value=["PRO_Player"])
+    @patch("pro_player.sdk.run_command", return_value=(True,"AVD deleted"))
+    def test_deletes_named_avd(self, command, _avds, _manager):
+        ok, message = sdk.delete_avd("PRO_Player")
+        self.assertTrue(ok)
+        self.assertEqual(message, "AVD deleted")
+        self.assertEqual(command.call_args.args[0][-4:], ["delete", "avd", "-n", "PRO_Player"])
+
+    def test_rejects_unsafe_avd_deletion_name(self):
+        ok, message = sdk.delete_avd("../other")
+        self.assertFalse(ok)
+        self.assertIn("Invalid AVD name", message)
 
 if __name__ == "__main__":
     unittest.main()
