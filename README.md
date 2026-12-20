@@ -3,45 +3,44 @@
 **Target:** Android 11 (API 30), x86_64  
 **Hosts:** Windows 10/11 and Linux
 
-PRO PLAYER is a desktop front end and management layer for the official Android Emulator. It is not yet a standalone Android virtualization engine. The Android system image, emulator, platform tools and hardware-virtualization support must be installed on the host.
+PRO PLAYER is a desktop front end and manager for the official Android Emulator. It is not yet a standalone Android virtualization engine. The Android system image, emulator, platform tools and hardware virtualization must be installed on the host.
 
-## Current development status
-- Desktop launcher UI (Python/Tkinter)
-- Android SDK / ADB discovery
-- List and launch configured Android Virtual Devices (AVDs)
-- Install APK files on a running emulator
-- Restart ADB and show connected devices
-- Windows and Linux helper scripts
+## Implemented
+- Python/Tkinter desktop interface.
+- Android SDK, Emulator and ADB discovery.
+- Multi-selection and launch of multiple AVDs.
+- Per-launch RAM, CPU core, resolution and GPU options.
+- Persistent settings stored in the user's home configuration folder.
+- APK installation and ADB device listing/restart.
 
 ## Requirements
 - Python 3.10+
-- Android SDK Command-line Tools
-- Android Emulator
-- Android SDK Platform-Tools (ADB)
-- An Android 11 (API 30) x86_64 system image and an AVD created from it
-- Hardware virtualization enabled and supported by the host
+- Android SDK Command-line Tools, Android Emulator and Platform-Tools
+- Android 11 (API 30) x86_64 system image and one or more AVDs
+- Supported and enabled hardware virtualization
 
-Install Android SDK components with Android Studio's SDK Manager, or the official command-line tools. Create an AVD named `PRO_PLAYER_Android11` using an Android 11 / API 30 x86_64 image.
+Create an Android 11 / API 30 x86_64 virtual device in Android Studio Device Manager.
 
 ## Run
-```bash
-python main.py
-```
+    python main.py
 
-Windows: run `scripts\\run_windows.bat`.  
-Linux: run `bash scripts/run_linux.sh`.
+Windows: scripts/run_windows.bat  
+Linux: bash scripts/run_linux.sh
 
-Set `ANDROID_SDK_ROOT` if the SDK is installed in a non-standard location.
+Set ANDROID_SDK_ROOT if the SDK is installed in a non-standard location.
 
-## Important
-This repository currently contains the launcher and integration layer, not a bundled Android image or a complete emulator runtime. A full distributable package requires obtaining and packaging the official emulator components where licensing permits, building installers, and testing on real Windows and Linux machines. No successful hardware test is claimed yet.
+## Limitations
+- Launch settings are passed to the emulator; behavior depends on emulator version and host hardware.
+- Multi-instance use is limited by available CPU, RAM and GPU resources.
+- APK installation currently uses ADB's default target; explicit per-instance targeting is planned.
+- Android runtime and system images are not bundled and remain subject to Google's terms.
+- This development build has not yet been tested on physical Windows or Linux hardware. It is not a release-ready LDPlayer replacement.
 
-## Roadmap
-1. Validate Android 11 AVD startup on Windows and Linux.
-2. Add per-instance configuration (RAM, CPU, resolution).
+## Next roadmap
+1. Test launch options and ADB on Windows and Linux.
+2. Add explicit per-device APK targeting and instance status monitoring.
 3. Add keyboard mapping editor and game profiles.
-4. Add multi-instance manager.
-5. Build signed installers and run compatibility tests.
+4. Build installers and run compatibility/performance tests.
 
 ## License
-Project source is provided under the MIT License. Android Emulator and Android system images remain subject to their respective Google licenses.
+Project source is provided under the MIT License. Android Emulator and system images remain subject to their respective Google licenses.
