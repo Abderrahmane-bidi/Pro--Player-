@@ -50,6 +50,7 @@ class ProPlayerApp:
         actions=ttk.Frame(outer);actions.pack(fill="x",pady=(0,10))
         ttk.Button(actions,text="Install APK",command=self.choose_apk).pack(side="left")
         ttk.Button(actions,text="Install APK to all emulators",command=self.choose_apk_all).pack(side="left",padx=8)
+        ttk.Button(actions,text="App manager",command=self.open_app_manager).pack(side="left",padx=8)
         ttk.Button(actions,text="ADB devices",command=self.show_devices).pack(side="left",padx=8)
         ttk.Button(actions,text="Restart ADB",command=self.restart_adb).pack(side="left")
         ttk.Button(actions,text="Instance monitor",command=self.open_instance_monitor).pack(side="left",padx=8)
@@ -165,6 +166,71 @@ class ProPlayerApp:
             self.target_var.set("")
         self.write(f"ADB refresh: {len(devices)} connected device(s).")
 
+
+    def open_app_manager(self):
+        win=tk.Toplevel(self.root)
+        win.title("PRO PLAYER — Android app manager")
+        win.geometry("650x470")
+        win.configure(bg="#0b1220")
+        ttk.Label(win,text="Installed Android apps",style="Title.TLabel").pack(anchor="w",padx=14,pady=(12,4))
+        ttk.Label(win,text="Manage third-party apps on emulator instances only. Physical phones are excluded.",style="Sub.TLabel",wraplength=600).pack(anchor="w",padx=14,pady=(0,8))
+        row=ttk.Frame(win);row.pack(fill="x",padx=14,pady=5)
+        ttk.Label(row,text="Target emulator").pack(side="left")
+        emulator_ids=[x for x in sdk.connected_devices() if x.startswith("emulator-")]
+        initial=self.target_var.get() if self.target_var.get() in emulator_ids else (emulator_ids[0] if emulator_ids else "")
+        target=tk.StringVar(value=initial)
+        combo=ttk.Combobox(row,textvariable=target,values=emulator_ids,state="readonly",width=24)
+        combo.pack(side="left",padx=8)
+        status=tk.StringVar(value="Choose a connected emulator and refresh.")
+        ttk.Label(win,textvariable=status,style="Sub.TLabel").pack(anchor="w",padx=14,pady=4)
+        table=ttk.Treeview(win,columns=("package",),show="headings",height=13)
+        table.heading("package",text="Android package name")
+        table.column("package",width=570)
+        table.pack(fill="both",expand=True,padx=14,pady=8)
+        def refresh():
+            serial=target.get()
+            if not serial:
+                status.set("No connected emulator found. Start an AVD first.")
+                return
+            status.set("Reading installed apps...")
+            for item in table.get_children():table.delete(item)
+            def task():
+                ok,result=sdk.list_installed_apps(serial)
+                def update():
+                    if not ok:
+                        status.set(str(result));return
+                    for package in result:table.insert("","end",values=(package,))
+                    status.set(f"{len(result)} third-party app(s) found on {serial}.")
+                self.root.after(0,update)
+                return ok,f"App list refreshed for {serial}" if ok else result
+            self.background("Loading installed Android apps...",task)
+        def selected_package():
+            chosen=table.selection()
+            if not chosen:
+                messagebox.showinfo("Select an app","Select an app from the list first.",parent=win)
+                return None
+            return table.item(chosen[0],"values")[0]
+        def launch():
+            package=selected_package()
+            if not package:return
+            serial=target.get()
+            self.background(f"Launching {package} on {serial}...",lambda:sdk.launch_installed_app(serial,package))
+        def uninstall():
+            package=selected_package()
+            if not package:return
+            serial=target.get()
+            if not messagebox.askyesno("Uninstall app",f"Uninstall {package} from {serial}?\\nThis removes the app from this emulator.",parent=win):return
+            def task():
+                result=sdk.uninstall_installed_app(serial,package)
+                if result[0]:self.root.after(0,refresh)
+                return result
+            self.background(f"Uninstalling {package}...",task)
+        controls=ttk.Frame(win);controls.pack(fill="x",padx=14,pady=(0,12))
+        ttk.Button(controls,text="Refresh apps",command=refresh).pack(side="left")
+        ttk.Button(controls,text="Launch selected",style="Accent.TButton",command=launch).pack(side="left",padx=8)
+        ttk.Button(controls,text="Uninstall selected",command=uninstall).pack(side="left")
+        combo.bind("<<ComboboxSelected>>",lambda _event:refresh())
+        if emulator_ids:refresh()
 
     def open_input_mapper(self):
         from . import input_mapper
