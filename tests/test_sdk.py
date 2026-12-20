@@ -1,0 +1,44 @@
+import unittest
+from unittest.mock import patch
+
+from pro_player import sdk
+
+
+class EmulatorValidationTests(unittest.TestCase):
+    @patch("pro_player.sdk.find_tool", return_value="/fake/emulator")
+    @patch("pro_player.sdk.list_avds", return_value=["Pixel_Android_11"])
+    def test_rejects_ram_out_of_range(self, _avds, _tool):
+        ok, message = sdk.launch_avd("Pixel_Android_11", ram_mb=256)
+        self.assertFalse(ok)
+        self.assertIn("RAM", message)
+
+    @patch("pro_player.sdk.find_tool", return_value="/fake/emulator")
+    @patch("pro_player.sdk.list_avds", return_value=["Pixel_Android_11"])
+    def test_rejects_invalid_cpu_count(self, _avds, _tool):
+        ok, message = sdk.launch_avd("Pixel_Android_11", cpu_cores=0)
+        self.assertFalse(ok)
+        self.assertIn("CPU", message)
+
+    @patch("pro_player.sdk.find_tool", return_value="/fake/emulator")
+    @patch("pro_player.sdk.list_avds", return_value=["Pixel_Android_11"])
+    def test_rejects_unknown_resolution(self, _avds, _tool):
+        ok, message = sdk.launch_avd("Pixel_Android_11", resolution="800x600")
+        self.assertFalse(ok)
+        self.assertIn("resolution", message.lower())
+
+    @patch("pro_player.sdk.find_tool", return_value="/fake/emulator")
+    @patch("pro_player.sdk.list_avds", return_value=["Pixel_Android_11"])
+    def test_rejects_unknown_gpu_mode(self, _avds, _tool):
+        ok, message = sdk.launch_avd("Pixel_Android_11", gpu="unsupported")
+        self.assertFalse(ok)
+        self.assertIn("GPU", message)
+
+    @patch("pro_player.sdk.find_tool", return_value=None)
+    def test_reports_missing_emulator(self, _tool):
+        ok, message = sdk.launch_avd("Pixel_Android_11")
+        self.assertFalse(ok)
+        self.assertIn("not found", message.lower())
+
+
+if __name__ == "__main__":
+    unittest.main()
