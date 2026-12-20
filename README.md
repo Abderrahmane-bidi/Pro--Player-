@@ -33,7 +33,7 @@ Set ANDROID_SDK_ROOT if the SDK is installed in a non-standard location.
 ## Limitations
 - Launch settings are passed to the emulator; behavior depends on emulator version and host hardware.
 - Multi-instance use is limited by available CPU, RAM and GPU resources.
-- APK installation currently uses ADB's default target; explicit per-instance targeting is planned.
+- APK installation can target a selected connected device; it does not yet provide a separate file-transfer/install queue per running instance.
 - Android runtime and system images are not bundled and remain subject to Google's terms.
 - This development build has not yet been tested on physical Windows or Linux hardware. It is not a release-ready LDPlayer replacement.
 
