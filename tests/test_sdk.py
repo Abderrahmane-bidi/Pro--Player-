@@ -55,6 +55,20 @@ class EmulatorValidationTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("physical phones", message)
 
+    @patch("pro_player.sdk.find_tool", return_value=None)
+    def test_instance_overview_reports_missing_adb(self, _tool):
+        ok, result = sdk.device_overview()
+        self.assertFalse(ok)
+        self.assertIn("ADB not found", result)
+
+    @patch("pro_player.sdk.find_tool", return_value="/fake/adb")
+    @patch("pro_player.sdk.run_command", return_value=(True, "List of devices attached\\nemulator-5554 device product:sdk\\n"))
+    @patch("pro_player.sdk.run_command", side_effect=[(True, "List of devices attached\\nemulator-5554 device product:sdk"), (True, "1")])
+    def test_instance_overview_detects_booted_emulator(self, _commands, _command, _tool):
+        ok, rows = sdk.device_overview()
+        self.assertTrue(ok)
+        self.assertEqual(rows[0]["state"], "Booted")
+
 
 if __name__ == "__main__":
     unittest.main()
