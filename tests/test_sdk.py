@@ -62,9 +62,8 @@ class EmulatorValidationTests(unittest.TestCase):
         self.assertIn("ADB not found", result)
 
     @patch("pro_player.sdk.find_tool", return_value="/fake/adb")
-    @patch("pro_player.sdk.run_command", return_value=(True, "List of devices attached\\nemulator-5554 device product:sdk\\n"))
     @patch("pro_player.sdk.run_command", side_effect=[(True, "List of devices attached\\nemulator-5554 device product:sdk"), (True, "1")])
-    def test_instance_overview_detects_booted_emulator(self, _commands, _command, _tool):
+    def test_instance_overview_detects_booted_emulator(self, _command, _tool):
         ok, rows = sdk.device_overview()
         self.assertTrue(ok)
         self.assertEqual(rows[0]["state"], "Booted")
