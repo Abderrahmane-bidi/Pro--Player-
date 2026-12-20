@@ -104,6 +104,47 @@ def install_apk_to_all_emulators(apk_path):
     summary=f"Installed on {successes}/{len(targets)} emulator(s).\\n"+"\\n".join(results)
     return successes==len(targets),summary
 
+def _valid_package_name(package):
+    import re
+    return bool(re.fullmatch(r"[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+", str(package or "")))
+
+def _emulator_target(serial):
+    if not serial or not str(serial).startswith("emulator-"):
+        return False,"App management is restricted to Android Emulator instances; physical phones are not supported."
+    if serial not in connected_devices():
+        return False,"Selected emulator is not connected."
+    return True,""
+
+def list_installed_apps(serial):
+    """List third-party packages installed on a connected Android Emulator."""
+    adb=find_tool("adb")
+    if not adb:return False,"ADB not found."
+    valid,message=_emulator_target(serial)
+    if not valid:return False,message
+    ok,out=run_command([adb,"-s",serial,"shell","pm","list","packages","-3"],30)
+    if not ok:return False,out or "Unable to list installed apps."
+    packages=sorted({line.strip().removeprefix("package:") for line in out.splitlines()
+                     if line.strip().startswith("package:")})
+    return True,packages
+
+def launch_installed_app(serial,package):
+    """Launch an installed third-party app on one emulator."""
+    adb=find_tool("adb")
+    if not adb:return False,"ADB not found."
+    valid,message=_emulator_target(serial)
+    if not valid:return False,message
+    if not _valid_package_name(package):return False,"Invalid Android package name."
+    return run_command([adb,"-s",serial,"shell","monkey","-p",package,"-c","android.intent.category.LAUNCHER","1"],30)
+
+def uninstall_installed_app(serial,package):
+    """Uninstall one package from an emulator, never a physical phone."""
+    adb=find_tool("adb")
+    if not adb:return False,"ADB not found."
+    valid,message=_emulator_target(serial)
+    if not valid:return False,message
+    if not _valid_package_name(package):return False,"Invalid Android package name."
+    return run_command([adb,"-s",serial,"uninstall",package],60)
+
 def restart_adb():
     adb=find_tool("adb")
     if not adb:return False,"ADB not found."
