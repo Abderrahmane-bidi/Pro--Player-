@@ -7,6 +7,7 @@ from . import sdk
 
 PROFILE_FILE = CONFIG_DIR / "game_controls.json"
 CALIBRATION_FILE = CONFIG_DIR / "mouse_calibration.json"
+PROFILE_LIBRARY_FILE = CONFIG_DIR / "game_profiles.json"
 REPEAT_INTERVAL_SECONDS = 0.12
 DEFAULT_PROFILE = {
     "w": {"type": "keyevent", "value": "19"},
@@ -17,6 +18,76 @@ DEFAULT_PROFILE = {
     "mouse_left": {"type": "tap", "value": "640,360"},
     "mouse_right": {"type": "tap", "value": "640,360"},
 }
+
+
+def _clean_profile_name(name: str) -> str:
+    name=str(name).strip()
+    if not name or len(name)>32 or any(ch in name for ch in '\\\\/:*?"<>|'):
+        raise ValueError("Profile name must be 1-32 characters and cannot contain \\\\/:*?\\"<>|.")
+    return name
+
+def _default_library() -> dict:
+    return {"Default": {key:value.copy() for key,value in DEFAULT_PROFILE.items()}}
+
+def list_game_profiles() -> list[str]:
+    try:
+        data=json.loads(PROFILE_LIBRARY_FILE.read_text(encoding="utf-8"))
+        if isinstance(data,dict):
+            names=[_clean_profile_name(k) for k,v in data.items() if isinstance(v,dict)]
+            return sorted(set(names),key=str.casefold)
+    except (OSError,ValueError,TypeError):
+        pass
+    return ["Default"]
+
+def load_game_profile(name: str) -> dict:
+    name=_clean_profile_name(name)
+    try:
+        data=json.loads(PROFILE_LIBRARY_FILE.read_text(encoding="utf-8"))
+        stored=data.get(name) if isinstance(data,dict) else None
+        if isinstance(stored,dict):
+            result={key:value.copy() for key,value in DEFAULT_PROFILE.items()}
+            for trigger,spec in stored.items():
+                if trigger in result and isinstance(spec,dict):
+                    result[trigger]=parse_action(str(spec.get("type",""))+":"+str(spec.get("value","")))
+            return result
+    except (OSError,ValueError,TypeError):
+        pass
+    if name=="Default":
+        return load_profile()
+    raise ValueError("Game profile not found: "+name)
+
+def save_game_profile(name: str, profile: dict) -> list[str]:
+    name=_clean_profile_name(name)
+    clean={}
+    for trigger in DEFAULT_PROFILE:
+        if trigger not in profile:
+            raise ValueError("Missing mapping: "+trigger)
+        spec=profile[trigger]
+        clean[trigger]=parse_action(str(spec.get("type",""))+":"+str(spec.get("value","")))
+    data={}
+    try:
+        loaded=json.loads(PROFILE_LIBRARY_FILE.read_text(encoding="utf-8"))
+        if isinstance(loaded,dict):data=loaded
+    except (OSError,ValueError,TypeError):
+        pass
+    data[name]=clean
+    CONFIG_DIR.mkdir(parents=True,exist_ok=True)
+    PROFILE_LIBRARY_FILE.write_text(json.dumps(data,indent=2),encoding="utf-8")
+    return sorted(data,key=str.casefold)
+
+def delete_game_profile(name: str) -> list[str]:
+    name=_clean_profile_name(name)
+    if name=="Default":
+        raise ValueError("The Default profile cannot be deleted.")
+    try:
+        data=json.loads(PROFILE_LIBRARY_FILE.read_text(encoding="utf-8"))
+    except (OSError,ValueError,TypeError):
+        raise ValueError("No saved game profiles were found.")
+    if not isinstance(data,dict) or name not in data:
+        raise ValueError("Game profile not found: "+name)
+    del data[name]
+    PROFILE_LIBRARY_FILE.write_text(json.dumps(data,indent=2),encoding="utf-8")
+    return sorted(data,key=str.casefold)
 
 def parse_action(spec: str) -> dict:
     """Parse keyevent:KEYCODE or tap:X,Y mapping syntax."""
