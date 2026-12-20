@@ -52,6 +52,7 @@ class ProPlayerApp:
         ttk.Button(actions,text="ADB devices",command=self.show_devices).pack(side="left",padx=8)
         ttk.Button(actions,text="Restart ADB",command=self.restart_adb).pack(side="left")
         ttk.Button(actions,text="Instance monitor",command=self.open_instance_monitor).pack(side="left",padx=8)
+        ttk.Button(actions,text="PC performance",command=self.open_host_monitor).pack(side="left",padx=8)
         target=ttk.Frame(outer);target.pack(fill="x",pady=(0,8))
         ttk.Label(target,text="APK target device:").pack(side="left")
         self.target_var=tk.StringVar()
@@ -150,6 +151,45 @@ class ProPlayerApp:
         else:
             self.target_var.set("")
         self.write(f"ADB refresh: {len(devices)} connected device(s).")
+
+    def open_host_monitor(self):
+        win=tk.Toplevel(self.root)
+        win.title("PRO PLAYER — Windows performance")
+        win.geometry("620x390")
+        win.configure(bg="#0b1220")
+        ttk.Label(win,text="Windows host performance",style="Title.TLabel").pack(anchor="w",padx=14,pady=12)
+        summary=tk.StringVar(value="Press Refresh to read PC performance.")
+        ttk.Label(win,textvariable=summary,justify="left").pack(anchor="w",padx=16,pady=8)
+        ttk.Label(win,text="Android Emulator processes").pack(anchor="w",padx=16,pady=(8,4))
+        table=ttk.Treeview(win,columns=("pid","process","memory"),show="headings",height=8)
+        for col,label,width in [("pid","PID",90),("process","Process",300),("memory","RAM (MB)",120)]:
+            table.heading(col,text=label)
+            table.column(col,width=width)
+        table.pack(fill="both",expand=True,padx=14,pady=6)
+        def refresh():
+            def task():
+                ok,result=sdk.host_metrics()
+                def update():
+                    if not ok:
+                        summary.set(str(result))
+                        return
+                    cpu=result["cpu_percent"]
+                    used=result["memory_used_gb"]
+                    total=result["memory_total_gb"]
+                    percent=result["memory_percent"]
+                    summary.set("CPU: "+str(cpu)+"%    RAM: "+str(used)+" / "+str(total)+" GB ("+str(percent)+"%)")
+                    for item in table.get_children():
+                        table.delete(item)
+                    for proc in result["emulators"]:
+                        table.insert("", "end", values=(proc["pid"],proc["name"],proc["memory_mb"]))
+                    if not result["emulators"]:
+                        table.insert("", "end", values=("-", "No emulator process detected", "-"))
+                self.root.after(0,update)
+                return ok,"Windows performance refreshed" if ok else result
+            self.background("Reading Windows host performance...",task)
+        ttk.Button(win,text="Refresh",command=refresh).pack(anchor="e",padx=14,pady=10)
+        refresh()
+
     def open_instance_monitor(self):
         win=tk.Toplevel(self.root)
         win.title("PRO PLAYER — Instance monitor")
