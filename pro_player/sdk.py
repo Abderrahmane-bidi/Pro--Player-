@@ -159,3 +159,24 @@ def create_avd(name, device="pixel_2", image="system-images;android-30;google_ap
     if name in list_avds():
         return False,f"An AVD named {name} already exists."
     return run_command([manager,"create","avd","-n",name,"-k",image,"-d",device,"--force"],120)
+
+def device_metrics(serial):
+    """Read guest Android memory and uptime metrics for one connected target."""
+    adb=find_tool("adb")
+    if not adb:return False,"ADB not found."
+    if serial not in connected_devices():return False,"Selected device is not connected."
+    ok,mem=run_command([adb,"-s",serial,"shell","cat","/proc/meminfo"],15)
+    if not ok:return False,mem or "Unable to read Android memory information."
+    values={}
+    for line in mem.splitlines():
+        parts=line.split()
+        if len(parts)>=2 and parts[0].rstrip(":") in {"MemTotal","MemAvailable"}:
+            try:values[parts[0].rstrip(":")]=int(parts[1])
+            except ValueError:pass
+    total=values.get("MemTotal")
+    available=values.get("MemAvailable")
+    if total is None or available is None:return False,"Android did not provide complete memory metrics."
+    used=max(0,total-available)
+    uptime_ok,uptime=run_command([adb,"-s",serial,"shell","cat","/proc/uptime"],10)
+    uptime_text=uptime.split()[0] if uptime_ok and uptime else "unknown"
+    return True,{"serial":serial,"memory_total_mb":round(total/1024),"memory_used_mb":round(used/1024),"memory_available_mb":round(available/1024),"uptime_seconds":uptime_text}
