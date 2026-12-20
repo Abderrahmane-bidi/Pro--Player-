@@ -109,7 +109,7 @@ def device_status(serial):
         for line in mem.splitlines():
             if line.startswith(("MemTotal:","MemAvailable:")):
                 lines.append(line.strip())
-    return True,"\\n".join(lines)
+    return True,"\n".join(lines)
 
 def stop_device(serial):
     """Request a clean shutdown of one connected emulator instance."""
