@@ -19,10 +19,10 @@ PRO PLAYER is a Windows desktop manager for the official Android Emulator. It is
 - Instance monitor showing connected ADB targets, boot state, Android guest RAM usage and uptime.
 - Windows performance monitor showing host CPU/RAM and memory used by emulator processes.
 - Configurable keyboard/mouse mappings routed to a selected emulator.
-- Keyboard keyevent mappings repeat while the physical key is held and stop on release; mouse buttons trigger configured fixed-coordinate taps.
+- Keyboard keyevent mappings repeat while the physical key is held and stop on release; the repeat interval is configurable from 40 to 1000 ms in the mapper window. Mouse buttons trigger configured fixed-coordinate taps.
 
 ## Input mapper behavior and limitations
-- Held-key movement is approximated by sending repeated discrete Android key events (default interval: 120 ms). It is not a true Android key-down/key-up stream, so some games may not respond like they do to LDPlayer's native keymapping.
+- Held-key movement is approximated by sending repeated discrete Android key events (default interval: 120 ms; configurable from 40 to 1000 ms). It is not a true Android key-down/key-up stream, so some games may not respond like they do to LDPlayer's native keymapping.
 - Mouse buttons send taps to configured fixed screen coordinates. Actual pointer-to-screen conversion and an on-screen coordinate calibration tool are not implemented yet.
 - Global hooks do not suppress Windows input; key presses may also reach the focused Windows application.
 - Game compatibility and responsiveness require real Windows PC and in-game testing.
