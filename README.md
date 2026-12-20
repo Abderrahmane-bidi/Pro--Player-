@@ -8,6 +8,7 @@ PRO PLAYER is a desktop front end and manager for the official Android Emulator.
 ## Implemented
 - Python/Tkinter desktop interface.
 - Android SDK, Emulator and ADB discovery.
+- Create Android 11 (API 30) Google APIs x86_64 AVDs from the desktop interface when the matching system image is installed.
 - Multi-selection and launch of multiple AVDs.
 - Per-launch RAM, CPU core, resolution and GPU options.
 - Persistent settings stored in the user's home configuration folder.
@@ -22,7 +23,7 @@ PRO PLAYER is a desktop front end and manager for the official Android Emulator.
 - Android 11 (API 30) x86_64 system image and one or more AVDs
 - Supported and enabled hardware virtualization
 
-Create an Android 11 / API 30 x86_64 virtual device in Android Studio Device Manager.
+Install **Android 11 (API 30) Google APIs x86_64** and Android SDK Command-line Tools in SDK Manager. You can then create an AVD from PRO PLAYER using **Create Android 11 AVD** or create one in Android Studio Device Manager.
 
 ## Run
     python main.py
@@ -45,7 +46,7 @@ Set ANDROID_SDK_ROOT if the SDK is installed in a non-standard location.
 
 ## Next roadmap
 1. Test launch options and ADB on Windows and Linux.
-2. Add per-instance CPU/RAM resource monitoring and richer process controls.
+2. Add live host CPU/RAM monitoring for each emulator process.
 3. Add keyboard mapping editor and game profiles.
 4. Build installers and run compatibility/performance tests.
 
