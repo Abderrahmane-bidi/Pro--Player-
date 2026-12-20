@@ -49,6 +49,7 @@ class ProPlayerApp:
         ttk.Button(panel,text="Save settings",command=self.save_preferences).grid(row=1,column=4,padx=8,pady=5,sticky="ew")
         actions=ttk.Frame(outer);actions.pack(fill="x",pady=(0,10))
         ttk.Button(actions,text="Install APK",command=self.choose_apk).pack(side="left")
+        ttk.Button(actions,text="Install APK to all emulators",command=self.choose_apk_all).pack(side="left",padx=8)
         ttk.Button(actions,text="ADB devices",command=self.show_devices).pack(side="left",padx=8)
         ttk.Button(actions,text="Restart ADB",command=self.restart_adb).pack(side="left")
         ttk.Button(actions,text="Instance monitor",command=self.open_instance_monitor).pack(side="left",padx=8)
@@ -141,7 +142,17 @@ class ProPlayerApp:
         if p:
             serial=self.target_var.get() or None
             self.background(f"Installing APK on {serial or 'connected device'}...",lambda:sdk.install_apk(p,serial))
-    def refresh_devices(self):
+    def choose_apk_all(self):
+        p=filedialog.askopenfilename(title="Select APK for all connected emulators",filetypes=[("Android package","*.apk")])
+        if not p:return
+        targets=[serial for serial in sdk.connected_devices() if serial.startswith("emulator-")]
+        if not targets:
+            messagebox.showwarning("No emulators","Start at least one Android Emulator instance first.")
+            return
+        if not messagebox.askyesno("Install on all emulators",f"Install this APK on {len(targets)} connected emulator(s)?\\n\\n"+", ".join(targets)):
+            return
+        self.background(f"Installing APK on {len(targets)} emulator(s)...",lambda:sdk.install_apk_to_all_emulators(p))
+\n    def refresh_devices(self):
         devices=sdk.connected_devices()
         self.target_box["values"]=devices
         current=self.target_var.get()
