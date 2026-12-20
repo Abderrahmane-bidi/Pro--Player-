@@ -88,3 +88,25 @@ def restart_adb():
     if not adb:return False,"ADB not found."
     run_command([adb,"kill-server"])
     return run_command([adb,"start-server"],30)
+
+def device_status(serial):
+    """Return basic Android device information for a connected ADB target."""
+    adb=find_tool("adb")
+    if not adb:return False,"ADB not found."
+    if serial not in connected_devices():return False,"Selected device is not connected."
+    fields=[
+        ("Model","ro.product.model"),
+        ("Android","ro.build.version.release"),
+        ("API level","ro.build.version.sdk"),
+        ("ABI","ro.product.cpu.abi"),
+    ]
+    lines=[]
+    for label,prop in fields:
+        ok,value=run_command([adb,"-s",serial,"shell","getprop",prop],15)
+        lines.append(f"{label}: {value if ok and value else 'Unknown'}")
+    ok,mem=run_command([adb,"-s",serial,"shell","cat","/proc/meminfo"],15)
+    if ok:
+        for line in mem.splitlines():
+            if line.startswith(("MemTotal:","MemAvailable:")):
+                lines.append(line.strip())
+    return True,"\\n".join(lines)
