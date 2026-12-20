@@ -18,6 +18,7 @@ PRO PLAYER is a Windows desktop manager for the official Android Emulator. It is
 - Clean shutdown of a selected emulator instance, with physical devices protected from shutdown.
 - Instance monitor showing connected ADB targets, boot state, Android guest RAM usage and uptime.
 - Windows performance monitor showing host CPU/RAM and memory used by emulator processes.
+- Configurable global keyboard/mouse input mappings to Android ADB key events and fixed-coordinate touch taps, with per-emulator selection and explicit start/stop controls.
 
 ## Windows requirements
 - Windows 10 or Windows 11, 64-bit.
