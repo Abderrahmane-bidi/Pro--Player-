@@ -158,7 +158,7 @@ class EmulatorValidationTests(unittest.TestCase):
 
     @patch("pro_player.sdk.find_tool", return_value="/fake/adb")
     @patch("pro_player.sdk.connected_devices", return_value=["emulator-5554"])
-    @patch("pro_player.sdk.run_command", return_value=(True,"package:com.example.alpha\\npackage:com.example.beta\\n"))
+    @patch("pro_player.sdk.run_command", return_value=(True,"package:com.example.alpha\npackage:com.example.beta\n"))
     def test_lists_installed_third_party_apps(self, command, _devices, _tool):
         ok,packages=sdk.list_installed_apps("emulator-5554")
         self.assertTrue(ok)
