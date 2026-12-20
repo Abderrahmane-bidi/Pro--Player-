@@ -30,6 +30,9 @@ Create an Android 11 / API 30 x86_64 virtual device in Android Studio Device Man
 Windows: scripts/run_windows.bat  
 Linux: bash scripts/run_linux.sh
 
+## Windows portable build
+Run `scripts\\build_windows.bat` on a Windows PC with Python 3.10+ and an internet connection. The output is created under `dist\\PRO PLAYER\\`. A GitHub Actions workflow can also build a Windows ZIP: open **Actions → PRO PLAYER Windows package → Run workflow**. This packages the desktop frontend only; it does not include Android SDK, emulator binaries, Android system images, or a standalone Android engine.
+
 Set ANDROID_SDK_ROOT if the SDK is installed in a non-standard location.
 
 ## Limitations
@@ -37,6 +40,7 @@ Set ANDROID_SDK_ROOT if the SDK is installed in a non-standard location.
 - Multi-instance use is limited by available CPU, RAM and GPU resources.
 - APK installation can target a selected connected device; it does not yet provide a separate file-transfer/install queue per running instance.
 - Android runtime and system images are not bundled and remain subject to Google's terms.
+- The Windows packaging workflow creates a portable frontend ZIP, not a full installer. It has not yet been validated on a user's PC.
 - This development build has not yet been tested on physical Windows or Linux hardware. It is not a release-ready LDPlayer replacement.
 
 ## Next roadmap
