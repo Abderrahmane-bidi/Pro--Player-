@@ -55,6 +55,27 @@ class EmulatorValidationTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("physical phones", message)
 
+    @patch("pro_player.sdk.find_tool", return_value="/fake/avdmanager")
+    @patch("pro_player.sdk.list_avds", return_value=[])
+    @patch("pro_player.sdk.run_command", return_value=(True, "AVD created"))
+    def test_creates_android_11_avd(self, command, _avds, _manager):
+        ok, message = sdk.create_avd("PRO_Player")
+        self.assertTrue(ok)
+        self.assertEqual(message, "AVD created")
+        args = command.call_args.args[0]
+        self.assertIn("system-images;android-30;google_apis;x86_64", args)
+
+    def test_rejects_unsafe_avd_name(self):
+        ok, message = sdk.create_avd("../bad")
+        self.assertFalse(ok)
+        self.assertIn("AVD name", message)
+
+    @patch("pro_player.sdk.find_tool", return_value=None)
+    def test_reports_missing_avdmanager(self, _manager):
+        ok, message = sdk.create_avd("PRO_Player")
+        self.assertFalse(ok)
+        self.assertIn("avdmanager not found", message)
+
     @patch("pro_player.sdk.find_tool", return_value=None)
     def test_instance_overview_reports_missing_adb(self, _tool):
         ok, result = sdk.device_overview()
