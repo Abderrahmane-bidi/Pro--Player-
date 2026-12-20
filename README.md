@@ -19,11 +19,11 @@ PRO PLAYER is a Windows desktop manager for the official Android Emulator. It is
 - Instance monitor showing connected ADB targets, boot state, Android guest RAM usage and uptime.
 - Windows performance monitor showing host CPU/RAM and memory used by emulator processes.
 - Configurable keyboard/mouse mappings routed to a selected emulator.
-- Keyboard keyevent mappings repeat while the physical key is held and stop on release; the repeat interval is configurable from 40 to 1000 ms in the mapper window. Mouse buttons trigger configured fixed-coordinate taps.
+- Keyboard keyevent mappings repeat while the physical key is held and stop on release; the repeat interval is configurable from 40 to 1000 ms. Mouse clicks can be mapped from a manually calibrated Windows desktop rectangle to Android display coordinates.
 
 ## Input mapper behavior and limitations
 - Held-key movement is approximated by sending repeated discrete Android key events (default interval: 120 ms; configurable from 40 to 1000 ms). It is not a true Android key-down/key-up stream, so some games may not respond like they do to LDPlayer's native keymapping.
-- Mouse buttons send taps to configured fixed screen coordinates. Actual pointer-to-screen conversion and an on-screen coordinate calibration tool are not implemented yet.
+- Mouse clicks use the manually entered left/top/width/height of the emulator display area on the Windows desktop. PRO PLAYER reads the Android display size using ADB and scales pointer coordinates into Android pixels. Clicks outside the calibrated rectangle are ignored. If no calibration is saved, the configured fixed tap coordinates are used.
 - Global hooks do not suppress Windows input; key presses may also reach the focused Windows application.
 - Game compatibility and responsiveness require real Windows PC and in-game testing.
 
@@ -57,7 +57,7 @@ Set ANDROID_SDK_ROOT if the SDK is installed in a non-standard location.
 
 ## Roadmap
 1. Validate Windows AVD creation, deletion, launch options and ADB operations on a real PC.
-2. Add pointer-to-screen touch calibration and game-specific control profiles.
+2. Validate mouse calibration against different Windows display scaling settings and add game-specific control profiles.
 3. Improve input delivery and compatibility, then test supported games on Windows.
 4. Build a Windows installer and run compatibility/performance tests.
 
