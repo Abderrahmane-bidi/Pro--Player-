@@ -39,6 +39,22 @@ class EmulatorValidationTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("not found", message.lower())
 
+    @patch("pro_player.sdk.find_tool", return_value="/fake/adb")
+    @patch("pro_player.sdk.connected_devices", return_value=["emulator-5554"])
+    @patch("pro_player.sdk.run_command", return_value=(True, "OK"))
+    def test_stops_selected_emulator(self, command, _devices, _tool):
+        ok, message = sdk.stop_device("emulator-5554")
+        self.assertTrue(ok)
+        self.assertEqual(message, "OK")
+        self.assertEqual(command.call_args.args[0][-2:], ["emu", "kill"])
+
+    @patch("pro_player.sdk.find_tool", return_value="/fake/adb")
+    @patch("pro_player.sdk.connected_devices", return_value=["R58PHONE"])
+    def test_does_not_stop_physical_phone(self, _devices, _tool):
+        ok, message = sdk.stop_device("R58PHONE")
+        self.assertFalse(ok)
+        self.assertIn("physical phones", message)
+
 
 if __name__ == "__main__":
     unittest.main()
