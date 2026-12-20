@@ -14,6 +14,7 @@ PRO PLAYER is a Windows desktop manager for the official Android Emulator. It is
 - Per-launch RAM, CPU core, resolution and GPU options.
 - Persistent settings stored in the user's Windows profile.
 - APK installation with explicit ADB target selection when multiple devices are connected.
+- Bulk APK installation to all connected Android Emulator instances, with per-instance results; physical phones are excluded.
 - Connected-device discovery, ADB server restart and basic Android device diagnostics.
 - Clean shutdown of a selected emulator instance, with physical devices protected from shutdown.
 - Instance monitor showing connected ADB targets, boot state, Android guest RAM usage and uptime.
@@ -52,7 +53,7 @@ Set ANDROID_SDK_ROOT if the SDK is installed in a non-standard location.
 ## Limitations
 - Emulator launch settings and performance depend on the installed emulator version and host hardware.
 - Multi-instance use is limited by available CPU, RAM and GPU resources.
-- APK installation can target a selected connected device; a separate install queue per instance is not implemented yet.
+- Bulk APK installation runs sequentially across connected emulator instances and reports each result; it is not a background install queue and does not target physical phones.
 - Android runtime and system images are not bundled and remain subject to Google's terms.
 - The Windows packaging workflow creates a portable frontend ZIP, not a full installer.
 - This development build has not yet been validated on a physical Windows PC. It is not a release-ready LDPlayer replacement.
