@@ -15,6 +15,7 @@ PRO PLAYER is a Windows desktop manager for the official Android Emulator. It is
 - Persistent settings stored in the user's Windows profile.
 - APK installation with explicit ADB target selection when multiple devices are connected.
 - Bulk APK installation to all connected Android Emulator instances, with per-instance results; physical phones are excluded.
+- Installed-app manager for emulator instances: list third-party packages, launch selected apps and uninstall them after confirmation; physical phones are blocked.
 - Connected-device discovery, ADB server restart and basic Android device diagnostics.
 - Clean shutdown of a selected emulator instance, with physical devices protected from shutdown.
 - Instance monitor showing connected ADB targets, boot state, Android guest RAM usage and uptime.
@@ -62,7 +63,8 @@ Set ANDROID_SDK_ROOT if the SDK is installed in a non-standard location.
 1. Validate Windows AVD creation, deletion, launch options and ADB operations on a real PC.
 2. Validate mouse calibration against different Windows display scaling settings and add game-specific control profiles.
 3. Improve input delivery and compatibility, then test supported games on Windows.
-4. Build a Windows installer and run compatibility/performance tests.
+4. Add deeper game controls and test input compatibility on Windows.
+5. Build a Windows installer and run compatibility/performance tests.
 
 ## Platform scope
 PRO PLAYER is being developed for Windows 10/11 only. Linux support and Linux packaging are intentionally out of scope.
