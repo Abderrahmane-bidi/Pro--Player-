@@ -19,6 +19,7 @@ PRO PLAYER is a Windows desktop manager for the official Android Emulator. It is
 - Instance monitor showing connected ADB targets, boot state, Android guest RAM usage and uptime.
 - Windows performance monitor showing host CPU/RAM and memory used by emulator processes.
 - Configurable global keyboard/mouse input mappings to Android ADB key events and fixed-coordinate touch taps, with per-emulator selection and explicit start/stop controls.
+- Initial mapper sends discrete ADB key events (not continuous held keys); mouse buttons trigger configured fixed screen-coordinate taps. Global hooks do not suppress Windows input. Game compatibility and coordinate calibration still require real-device testing.
 
 ## Windows requirements
 - Windows 10 or Windows 11, 64-bit.
@@ -51,7 +52,7 @@ Set `ANDROID_SDK_ROOT` if the SDK is installed in a non-standard location.
 ## Roadmap
 1. Validate Windows AVD creation, deletion, launch options and ADB operations on a real PC.
 2. Add live host CPU/RAM monitoring for emulator processes.
-3. Add functional keyboard/mouse mapping and game profiles.
+3. Extend keyboard/mouse controls with held-key support, touch calibration, and game-specific profiles.
 4. Build a Windows installer and run compatibility/performance tests.
 
 ## Platform scope
