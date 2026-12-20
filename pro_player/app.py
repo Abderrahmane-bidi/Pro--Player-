@@ -167,6 +167,11 @@ class ProPlayerApp:
         ttk.Label(row,text="Target emulator").pack(side="left")
         target_box=ttk.Combobox(row,textvariable=target,values=sdk.connected_devices(),state="readonly",width=24)
         target_box.pack(side="left",padx=8)
+        speed_row=ttk.Frame(win);speed_row.pack(fill="x",padx=16,pady=4)
+        ttk.Label(speed_row,text="Key repeat interval (ms)").pack(side="left")
+        repeat_ms=tk.StringVar(value="120")
+        ttk.Entry(speed_row,textvariable=repeat_ms,width=8).pack(side="left",padx=8)
+        ttk.Label(speed_row,text="40-1000 ms; lower is faster",style="Sub.TLabel").pack(side="left")
         profile=input_mapper.load_profile()
         vars={}
         grid=ttk.LabelFrame(win,text="Mapping rules",padding=10);grid.pack(fill="x",padx=16,pady=8)
@@ -210,7 +215,14 @@ class ProPlayerApp:
                 return
             mapping=save()
             if mapping is None:return
-            ok,result=input_mapper.start_listener(serial,mapping)
+            try:
+                interval_ms=int(repeat_ms.get().strip())
+                if not 40 <= interval_ms <= 1000:
+                    raise ValueError
+            except ValueError:
+                messagebox.showwarning("Repeat interval","Enter a value from 40 to 1000 milliseconds.",parent=win)
+                return
+            ok,result=input_mapper.start_listener(serial,mapping,interval_ms/1000.0)
             if not ok:
                 status.set(str(result))
                 return
