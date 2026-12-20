@@ -131,5 +131,15 @@ class EmulatorValidationTests(unittest.TestCase):
         self.assertEqual(result["memory_total_gb"],8)
         self.assertEqual(result["emulators"][0]["pid"],123)
 
+
+    @patch("pro_player.sdk.find_tool", return_value="/fake/adb")
+    @patch("pro_player.sdk.list_avds", return_value=["PRO_Player"])
+    @patch("pro_player.sdk.run_command", return_value=(True,"List of devices attached\nemulator-5554 device"))
+    def test_refuses_avd_deletion_while_an_emulator_is_running(self, command, _avds, _tool):
+        ok,message=sdk.delete_avd("PRO_Player")
+        self.assertFalse(ok)
+        self.assertIn("Stop all running",message)
+        command.assert_called_once()
+
 if __name__ == "__main__":
     unittest.main()
