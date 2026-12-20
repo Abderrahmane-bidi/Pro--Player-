@@ -202,3 +202,26 @@ def delete_avd(name):
     if not manager:
         return False,"avdmanager not found. Install Android SDK Command-line Tools."
     return run_command([manager,"delete","avd","-n",name],120)
+
+def host_metrics():
+    """Return Windows host CPU/RAM and Android Emulator process memory usage."""
+    try:
+        import psutil
+    except ImportError:
+        return False,"Host monitoring requires psutil. Install project requirements first."
+    try:
+        cpu=psutil.cpu_percent(interval=0.2)
+        memory=psutil.virtual_memory()
+        emulators=[]
+        for proc in psutil.process_iter(["pid","name","memory_info"]):
+            try:
+                name=(proc.info.get("name") or "").lower()
+                if name in {"emulator.exe","qemu-system-x86_64.exe","qemu-system-i386.exe"}:
+                    info=proc.info.get("memory_info")
+                    emulators.append({"pid":proc.info["pid"],"name":proc.info.get("name") or "Android Emulator","memory_mb":round(info.rss/(1024*1024)) if info else 0})
+            except (psutil.NoSuchProcess,psutil.AccessDenied,psutil.ZombieProcess):
+                continue
+        emulators.sort(key=lambda item:item["memory_mb"],reverse=True)
+        return True,{"cpu_percent":cpu,"memory_total_gb":round(memory.total/(1024**3),2),"memory_used_gb":round(memory.used/(1024**3),2),"memory_percent":memory.percent,"emulators":emulators}
+    except Exception as exc:
+        return False,f"Unable to read Windows host metrics: {exc}"
