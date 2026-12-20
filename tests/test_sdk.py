@@ -155,6 +155,46 @@ class EmulatorValidationTests(unittest.TestCase):
         self.assertIn("1/2 emulator(s)",message)
         self.assertIn("emulator-5556: FAILED",message)
 
+
+    @patch("pro_player.sdk.find_tool", return_value="/fake/adb")
+    @patch("pro_player.sdk.connected_devices", return_value=["emulator-5554"])
+    @patch("pro_player.sdk.run_command", return_value=(True,"package:com.example.alpha\\npackage:com.example.beta\\n"))
+    def test_lists_installed_third_party_apps(self, command, _devices, _tool):
+        ok,packages=sdk.list_installed_apps("emulator-5554")
+        self.assertTrue(ok)
+        self.assertEqual(packages,["com.example.alpha","com.example.beta"])
+        self.assertEqual(command.call_args.args[0][-3:],["list","packages","-3"])
+
+    @patch("pro_player.sdk.find_tool", return_value="/fake/adb")
+    @patch("pro_player.sdk.connected_devices", return_value=["PHONE123"])
+    def test_app_manager_rejects_physical_phone(self, _devices, _tool):
+        ok,message=sdk.list_installed_apps("PHONE123")
+        self.assertFalse(ok)
+        self.assertIn("physical phones",message)
+
+    @patch("pro_player.sdk.find_tool", return_value="/fake/adb")
+    @patch("pro_player.sdk.connected_devices", return_value=["emulator-5554"])
+    @patch("pro_player.sdk.run_command", return_value=(True,"Success"))
+    def test_launches_installed_app_on_emulator(self, command, _devices, _tool):
+        ok,message=sdk.launch_installed_app("emulator-5554","com.example.game")
+        self.assertTrue(ok)
+        self.assertIn("monkey",command.call_args.args[0])
+        self.assertIn("com.example.game",command.call_args.args[0])
+
+    def test_rejects_invalid_package_name_for_launch(self):
+        with patch("pro_player.sdk.find_tool",return_value="/fake/adb"), patch("pro_player.sdk.connected_devices",return_value=["emulator-5554"]):
+            ok,message=sdk.launch_installed_app("emulator-5554","../bad")
+        self.assertFalse(ok)
+        self.assertIn("Invalid Android package",message)
+
+    @patch("pro_player.sdk.find_tool", return_value="/fake/adb")
+    @patch("pro_player.sdk.connected_devices", return_value=["emulator-5554"])
+    @patch("pro_player.sdk.run_command", return_value=(True,"Success"))
+    def test_uninstalls_package_from_emulator(self, command, _devices, _tool):
+        ok,message=sdk.uninstall_installed_app("emulator-5554","com.example.game")
+        self.assertTrue(ok)
+        self.assertEqual(command.call_args.args[0][-2:],["uninstall","com.example.game"])
+
     def test_host_metrics_reports_cpu_ram_and_emulator_process(self):
         from types import SimpleNamespace
         from unittest.mock import Mock
