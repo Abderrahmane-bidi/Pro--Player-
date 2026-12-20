@@ -141,7 +141,7 @@ class ProPlayerApp:
         ttk.Button(win,text="Refresh status",command=refresh).pack(anchor="e",padx=14,pady=10)
         refresh()
     def show_devices(self):
-        self.write("ADB devices:\\n"+sdk.adb_devices())
+        self.write("ADB devices:\n"+sdk.adb_devices())
         self.refresh_devices()
     def show_device_info(self):
         serial=self.target_var.get()
