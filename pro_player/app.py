@@ -251,6 +251,29 @@ class ProPlayerApp:
                 messagebox.showerror("Invalid mapping or profile name",str(exc),parent=win)
                 return None
 
+        def export_named_profile():
+            name=profile_name.get().strip()
+            try:
+                path=filedialog.asksaveasfilename(parent=win,title="Export game profile",defaultextension=".json",initialfile=name+".proplayer.json",filetypes=[("PRO PLAYER profile","*.json")])
+                if not path:return
+                input_mapper.export_game_profile(name,path)
+                status.set("Exported profile to "+path)
+            except (ValueError,OSError) as exc:
+                messagebox.showerror("Export profile",str(exc),parent=win)
+
+        def import_named_profile():
+            path=filedialog.askopenfilename(parent=win,title="Import game profile",filetypes=[("PRO PLAYER profile","*.json"),("JSON files","*.json")])
+            if not path:return
+            try:
+                requested=profile_name.get().strip()
+                imported,names=input_mapper.import_game_profile(path,None if requested=="Default" else requested)
+                profile_box["values"]=names
+                profile_name.set(imported)
+                load_named_profile()
+                status.set("Imported profile: "+imported)
+            except (ValueError,OSError) as exc:
+                messagebox.showerror("Import profile",str(exc),parent=win)
+
         def delete_named_profile():
             name=profile_name.get().strip()
             if name=="Default":
@@ -305,7 +328,9 @@ class ProPlayerApp:
                 active["listener"]=None
             status.set("Mapping stopped.")
         ttk.Button(profile_row,text="Load",command=load_named_profile).pack(side="left")
-        ttk.Button(profile_row,text="Delete",command=delete_named_profile).pack(side="left",padx=5)
+        ttk.Button(profile_row,text="Import",command=import_named_profile).pack(side="left",padx=3)
+        ttk.Button(profile_row,text="Export",command=export_named_profile).pack(side="left",padx=3)
+        ttk.Button(profile_row,text="Delete",command=delete_named_profile).pack(side="left",padx=3)
         buttons=ttk.Frame(win);buttons.pack(fill="x",padx=16,pady=12)
         ttk.Button(buttons,text="Save profile",command=save).pack(side="left")
         ttk.Button(buttons,text="Start mapping",style="Accent.TButton",command=start).pack(side="left",padx=8)
