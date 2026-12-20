@@ -1,6 +1,8 @@
 import threading
 import time
 import unittest
+import tempfile
+from pathlib import Path
 from unittest.mock import patch
 from pro_player import input_mapper
 
@@ -58,6 +60,28 @@ class InputMapperTests(unittest.TestCase):
         calibration={"left":0,"top":0,"width":640,"height":480}
         with self.assertRaises(ValueError):
             input_mapper.map_pointer_to_android(10,10,calibration,0,480)
+
+
+    def test_named_game_profiles_round_trip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            library=Path(tmp)/"game_profiles.json"
+            with patch.object(input_mapper,"PROFILE_LIBRARY_FILE",library), patch.object(input_mapper,"CONFIG_DIR",Path(tmp)):
+                profile={key:value.copy() for key,value in input_mapper.DEFAULT_PROFILE.items()}
+                profile["w"]={"type":"keyevent","value":"23"}
+                names=input_mapper.save_game_profile("My FPS",profile)
+                self.assertIn("My FPS",names)
+                self.assertEqual(input_mapper.load_game_profile("My FPS")["w"]["value"],"23")
+                self.assertIn("My FPS",input_mapper.list_game_profiles())
+                remaining=input_mapper.delete_game_profile("My FPS")
+                self.assertNotIn("My FPS",remaining)
+
+    def test_default_game_profile_cannot_be_deleted(self):
+        with self.assertRaises(ValueError):
+            input_mapper.delete_game_profile("Default")
+
+    def test_game_profile_name_rejects_path_symbols(self):
+        with self.assertRaises(ValueError):
+            input_mapper.save_game_profile("../unsafe",input_mapper.DEFAULT_PROFILE)
 
     def test_repeats_until_key_is_released(self):
         held, stop = threading.Event(), threading.Event()
