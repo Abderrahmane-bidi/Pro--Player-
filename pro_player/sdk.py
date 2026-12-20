@@ -180,3 +180,26 @@ def device_metrics(serial):
     uptime_ok,uptime=run_command([adb,"-s",serial,"shell","cat","/proc/uptime"],10)
     uptime_text=uptime.split()[0] if uptime_ok and uptime else "unknown"
     return True,{"serial":serial,"memory_total_mb":round(total/1024),"memory_used_mb":round(used/1024),"memory_available_mb":round(available/1024),"uptime_seconds":uptime_text}
+
+
+def delete_avd(name):
+    """Delete one stopped AVD by its validated name."""
+    import re
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,40}", name or ""):
+        return False,"Invalid AVD name."
+    if name not in list_avds():
+        return False,f"Unknown AVD: {name}"
+    adb=find_tool("adb")
+    if adb:
+        ok,out=run_command([adb,"devices"],20)
+        if ok:
+            for line in out.splitlines()[1:]:
+                parts=line.split()
+                if len(parts)>=2 and parts[1]=="device" and parts[0].startswith("emulator-"):
+                    name_ok,current=run_command([adb,"-s",parts[0],"shell","getprop","ro.boot.qemu.avd_name"],10)
+                    if name_ok and current.strip()==name:
+                        return False,f"{name} is running. Stop the emulator before deleting it."
+    manager=find_tool("avdmanager")
+    if not manager:
+        return False,"avdmanager not found. Install Android SDK Command-line Tools."
+    return run_command([manager,"delete","avd","-n",name],120)
