@@ -88,6 +88,22 @@ def install_apk(apk_path, serial=None):
         return False,"No connected Android device. Start an emulator first."
     return run_command([adb,"-s",serial,"install","-r",str(p)],180)
 
+def install_apk_to_all_emulators(apk_path):
+    """Install one APK on every currently connected Android Emulator, never phones."""
+    adb=find_tool("adb");p=Path(apk_path)
+    if not adb:return False,"ADB not found."
+    if not p.is_file() or p.suffix.lower()!=".apk":return False,"Choose a valid .apk file."
+    targets=[serial for serial in connected_devices() if serial.startswith("emulator-")]
+    if not targets:return False,"No connected Android Emulator instances were found."
+    results=[]
+    successes=0
+    for serial in targets:
+        ok,message=run_command([adb,"-s",serial,"install","-r",str(p)],180)
+        if ok:successes+=1
+        results.append(f"{serial}: {'OK' if ok else 'FAILED'}"+(f" — {message.strip()}" if message else ""))
+    summary=f"Installed on {successes}/{len(targets)} emulator(s).\\n"+"\\n".join(results)
+    return successes==len(targets),summary
+
 def restart_adb():
     adb=find_tool("adb")
     if not adb:return False,"ADB not found."
