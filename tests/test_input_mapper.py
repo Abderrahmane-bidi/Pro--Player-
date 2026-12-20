@@ -41,6 +41,24 @@ class InputMapperTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("Android Emulator", message)
 
+
+    def test_maps_desktop_pointer_to_android_display(self):
+        calibration={"left":100,"top":50,"width":800,"height":600}
+        self.assertEqual(input_mapper.map_pointer_to_android(500,350,calibration,1600,1200),(800,600))
+
+    def test_pointer_outside_calibrated_window_is_ignored(self):
+        calibration={"left":100,"top":50,"width":800,"height":600}
+        self.assertIsNone(input_mapper.map_pointer_to_android(99,350,calibration,1600,1200))
+
+    def test_pointer_mapping_clamps_bottom_right_edge(self):
+        calibration={"left":100,"top":50,"width":800,"height":600}
+        self.assertEqual(input_mapper.map_pointer_to_android(899,649,calibration,1600,1200),(1598,1198))
+
+    def test_rejects_zero_sized_android_display(self):
+        calibration={"left":0,"top":0,"width":640,"height":480}
+        with self.assertRaises(ValueError):
+            input_mapper.map_pointer_to_android(10,10,calibration,0,480)
+
     def test_repeats_until_key_is_released(self):
         held, stop = threading.Event(), threading.Event()
         calls = []
