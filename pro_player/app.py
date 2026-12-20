@@ -37,6 +37,7 @@ class ProPlayerApp:
         side=ttk.Frame(box);side.pack(side="left",padx=(10,0),fill="y")
         ttk.Button(side,text="Refresh",command=self.refresh_avds).pack(fill="x",pady=2)
         ttk.Button(side,text="Create Android 11 AVD",command=self.create_avd_dialog).pack(fill="x",pady=2)
+        ttk.Button(side,text="Delete selected AVD",command=self.delete_selected_avd).pack(fill="x",pady=2)
         ttk.Button(side,text="Launch selected",style="Accent.TButton",command=self.launch_selected).pack(fill="x",pady=2)
         panel=ttk.LabelFrame(outer,text="Instance settings",padding=10);panel.pack(fill="x",pady=12)
         self.ram=tk.StringVar(value=str(self.settings["ram_mb"]));self.cpu=tk.StringVar(value=str(self.settings["cpu_cores"]))
@@ -72,6 +73,20 @@ class ProPlayerApp:
         for n in names:self.avd_list.insert("end",n)
         if names:self.avd_list.selection_set(0);self.write(f"Found {len(names)} AVD(s).")
         else:self.write("No AVD found. Create Android 11 x86_64 AVDs in Android Studio Device Manager.")
+    def delete_selected_avd(self):
+        ids=self.avd_list.curselection()
+        if len(ids)!=1:
+            messagebox.showwarning("Select one AVD","Select exactly one virtual device to delete.")
+            return
+        name=self.avd_list.get(ids[0])
+        if not messagebox.askyesno("Delete virtual device",f"Delete AVD '{name}' and its local virtual-device data? This cannot be undone."):
+            return
+        def task():
+            result=sdk.delete_avd(name)
+            if result[0]:
+                self.root.after(0,self.refresh_avds)
+            return result
+        self.background(f"Deleting AVD {name}...",task)
     def create_avd_dialog(self):
         win=tk.Toplevel(self.root)
         win.title("Create Android 11 virtual device")
