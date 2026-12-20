@@ -152,7 +152,8 @@ class ProPlayerApp:
         if not messagebox.askyesno("Install on all emulators",f"Install this APK on {len(targets)} connected emulator(s)?\\n\\n"+", ".join(targets)):
             return
         self.background(f"Installing APK on {len(targets)} emulator(s)...",lambda:sdk.install_apk_to_all_emulators(p))
-\n    def refresh_devices(self):
+
+    def refresh_devices(self):
         devices=sdk.connected_devices()
         self.target_box["values"]=devices
         current=self.target_var.get()
