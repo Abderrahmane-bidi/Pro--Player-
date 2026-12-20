@@ -29,7 +29,7 @@ class ProPlayerApp:
     def _build(self):
         outer=ttk.Frame(self.root,padding=20);outer.pack(fill="both",expand=True)
         ttk.Label(outer,text="PRO PLAYER",style="Title.TLabel").pack(anchor="w")
-        ttk.Label(outer,text="Android 11 • x86_64 • Windows & Linux",style="Sub.TLabel").pack(anchor="w",pady=(2,12))
+        ttk.Label(outer,text="Android 11 • x86_64 • Windows 10/11 only",style="Sub.TLabel").pack(anchor="w",pady=(2,12))
         ttk.Label(outer,text=f"SDK: {sdk.find_sdk() or 'Android SDK not detected'}",style="Sub.TLabel").pack(anchor="w",pady=(0,10))
         box=ttk.LabelFrame(outer,text="Virtual devices — select one or more",padding=10);box.pack(fill="x")
         self.avd_list=tk.Listbox(box,height=4,selectmode=tk.EXTENDED,bg="#101c30",fg="#e8eefc",selectbackground="#1769d2",relief="flat",highlightthickness=0,exportselection=False)
