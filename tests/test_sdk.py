@@ -115,5 +115,21 @@ class EmulatorValidationTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("Invalid AVD name", message)
 
+
+    def test_host_metrics_reports_cpu_ram_and_emulator_process(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        fake=Mock()
+        fake.cpu_percent.return_value=12.5
+        fake.virtual_memory.return_value=SimpleNamespace(total=8*(1024**3),used=4*(1024**3),percent=50)
+        proc=SimpleNamespace(info={"pid":123,"name":"emulator.exe","memory_info":SimpleNamespace(rss=512*(1024**2))})
+        fake.process_iter.return_value=[proc]
+        with patch.dict("sys.modules",{"psutil":fake}):
+            ok,result=sdk.host_metrics()
+        self.assertTrue(ok)
+        self.assertEqual(result["cpu_percent"],12.5)
+        self.assertEqual(result["memory_total_gb"],8)
+        self.assertEqual(result["emulators"][0]["pid"],123)
+
 if __name__ == "__main__":
     unittest.main()
