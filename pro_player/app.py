@@ -96,7 +96,20 @@ class ProPlayerApp:
         if p:
             serial=self.target_var.get() or None
             self.background(f"Installing APK on {serial or 'connected device'}...",lambda:sdk.install_apk(p,serial))
-    def show_devices(self):self.write("ADB devices:\n"+sdk.adb_devices())
+    def refresh_devices(self):
+        devices=sdk.connected_devices()
+        self.target_box["values"]=devices
+        current=self.target_var.get()
+        if current in devices:
+            self.target_var.set(current)
+        elif devices:
+            self.target_var.set(devices[0])
+        else:
+            self.target_var.set("")
+        self.write(f"ADB refresh: {len(devices)} connected device(s).")
+    def show_devices(self):
+        self.write("ADB devices:\\n"+sdk.adb_devices())
+        self.refresh_devices()
     def show_device_info(self):
         serial=self.target_var.get()
         if not serial:
