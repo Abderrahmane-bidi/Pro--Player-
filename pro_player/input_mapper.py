@@ -100,7 +100,7 @@ class InputListener:
         for worker in self.workers:
             worker.join(timeout=0.2)
 
-def start_listener(serial: str, profile: dict):
+def start_listener(serial: str, profile: dict, repeat_interval: float = REPEAT_INTERVAL_SECONDS):
     """Listen globally without suppressing host input; route actions to one emulator."""
     if not serial.startswith("emulator-") or serial not in sdk.connected_devices():
         return False, "Select a connected Android Emulator instance."
@@ -134,7 +134,7 @@ def start_listener(serial: str, profile: dict):
                 if not stop_event.is_set() and held.is_set():
                     dispatch_action(serial, trigger, profile)
             worker = threading.Thread(
-                target=repeat_while_held, args=(held, stop_event, dispatch), daemon=True
+                target=repeat_while_held, args=(held, stop_event, dispatch, repeat_interval), daemon=True
             )
             workers.append(worker)
             worker.start()
