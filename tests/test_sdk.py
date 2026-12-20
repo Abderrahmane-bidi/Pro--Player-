@@ -1,4 +1,6 @@
 import unittest
+import tempfile
+from pathlib import Path
 from unittest.mock import patch
 
 from pro_player import sdk
@@ -115,6 +117,43 @@ class EmulatorValidationTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("Invalid AVD name", message)
 
+
+
+    @patch("pro_player.sdk.find_tool", return_value="/fake/adb")
+    @patch("pro_player.sdk.connected_devices", return_value=["emulator-5554","PHONE123","emulator-5556"])
+    @patch("pro_player.sdk.run_command", side_effect=[(True,"Success"),(True,"Success")])
+    def test_installs_apk_on_all_emulators_only(self, command, _devices, _tool):
+        with tempfile.TemporaryDirectory() as tmp:
+            apk=Path(tmp)/"demo.apk"
+            apk.write_bytes(b"fake apk")
+            ok,message=sdk.install_apk_to_all_emulators(apk)
+        self.assertTrue(ok)
+        self.assertIn("2/2 emulator(s)",message)
+        self.assertEqual(command.call_count,2)
+        self.assertEqual(command.call_args_list[0].args[0][1:3],["-s","emulator-5554"])
+        self.assertEqual(command.call_args_list[1].args[0][1:3],["-s","emulator-5556"])
+
+    @patch("pro_player.sdk.find_tool", return_value="/fake/adb")
+    @patch("pro_player.sdk.connected_devices", return_value=["PHONE123"])
+    def test_bulk_apk_install_never_targets_physical_phone(self, _devices, _tool):
+        with tempfile.TemporaryDirectory() as tmp:
+            apk=Path(tmp)/"demo.apk"
+            apk.write_bytes(b"fake apk")
+            ok,message=sdk.install_apk_to_all_emulators(apk)
+        self.assertFalse(ok)
+        self.assertIn("No connected Android Emulator",message)
+
+    @patch("pro_player.sdk.find_tool", return_value="/fake/adb")
+    @patch("pro_player.sdk.connected_devices", return_value=["emulator-5554","emulator-5556"])
+    @patch("pro_player.sdk.run_command", side_effect=[(True,"Success"),(False,"INSTALL_FAILED")])
+    def test_bulk_apk_install_reports_partial_failure(self, command, _devices, _tool):
+        with tempfile.TemporaryDirectory() as tmp:
+            apk=Path(tmp)/"demo.apk"
+            apk.write_bytes(b"fake apk")
+            ok,message=sdk.install_apk_to_all_emulators(apk)
+        self.assertFalse(ok)
+        self.assertIn("1/2 emulator(s)",message)
+        self.assertIn("emulator-5556: FAILED",message)
 
     def test_host_metrics_reports_cpu_ram_and_emulator_process(self):
         from types import SimpleNamespace
