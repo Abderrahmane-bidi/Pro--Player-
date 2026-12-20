@@ -158,7 +158,7 @@ class ProPlayerApp:
         from . import input_mapper
         win=tk.Toplevel(self.root)
         win.title("PRO PLAYER — Keyboard & mouse")
-        win.geometry("620x510")
+        win.geometry("680x620")
         win.configure(bg="#0b1220")
         ttk.Label(win,text="Game controls",style="Title.TLabel").pack(anchor="w",padx=16,pady=(14,4))
         ttk.Label(win,text="Global input mapping • ADB keyevents are discrete presses; tap coordinates use Android screen pixels. Host input is not blocked.",style="Sub.TLabel",wraplength=580).pack(anchor="w",padx=16,pady=(0,10))
