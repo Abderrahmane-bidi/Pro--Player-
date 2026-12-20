@@ -106,7 +106,7 @@ def install_apk_to_all_emulators(apk_path):
 
 def _valid_package_name(package):
     import re
-    return bool(re.fullmatch(r"[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+", str(package or "")))
+    return bool(re.fullmatch(r"[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+", str(package or "")))
 
 def _emulator_target(serial):
     if not serial or not str(serial).startswith("emulator-"):
