@@ -119,3 +119,26 @@ def stop_device(serial):
     if not serial.startswith("emulator-"):
         return False,"Stop is available only for Android Emulator instances, not physical phones."
     return run_command([adb,"-s",serial,"emu","kill"],20)
+
+def device_overview():
+    """Return a lightweight state summary for every ADB-connected target."""
+    adb=find_tool("adb")
+    if not adb:
+        return False,"ADB not found."
+    ok,out=run_command([adb,"devices","-l"],20)
+    if not ok:
+        return False,out or "Unable to query ADB devices."
+    rows=[]
+    for line in out.splitlines()[1:]:
+        parts=line.split()
+        if len(parts)<2 or parts[1] not in {"device","offline","unauthorized"}:
+            continue
+        serial,state=parts[0],parts[1]
+        detail=" ".join(parts[2:])
+        if state=="device" and serial.startswith("emulator-"):
+            boot_ok,boot=run_command([adb,"-s",serial,"shell","getprop","sys.boot_completed"],10)
+            state="Booted" if boot_ok and boot.strip()=="1" else "Booting"
+        elif state=="device":
+            state="Connected phone"
+        rows.append({"serial":serial,"state":state,"details":detail})
+    return True,rows
