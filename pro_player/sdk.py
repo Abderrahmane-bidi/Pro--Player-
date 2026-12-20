@@ -225,3 +225,17 @@ def host_metrics():
         return True,{"cpu_percent":cpu,"memory_total_gb":round(memory.total/(1024**3),2),"memory_used_gb":round(memory.used/(1024**3),2),"memory_percent":memory.percent,"emulators":emulators}
     except Exception as exc:
         return False,f"Unable to read Windows host metrics: {exc}"
+
+def display_size(serial):
+    """Return the active Android display size as (width, height)."""
+    adb=find_tool("adb")
+    if not adb:return False,"ADB not found."
+    if serial not in connected_devices():return False,"Selected device is not connected."
+    ok,out=run_command([adb,"-s",serial,"shell","wm","size"],10)
+    if not ok:return False,out or "Unable to read Android display size."
+    import re
+    matches=re.findall(r"(?:Physical|Override) size:\s*(\d+)x(\d+)",out)
+    if not matches:return False,"Android did not report a display size."
+    width,height=(int(v) for v in matches[-1])
+    if not (1<=width<=10000 and 1<=height<=10000):return False,"Android returned an invalid display size."
+    return True,(width,height)
