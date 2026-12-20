@@ -20,6 +20,11 @@ def find_tool(name):
     if root:
         for p in (root/"emulator"/exe,root/"platform-tools"/exe):
             if p.is_file(): return str(p)
+        if name == "avdmanager":
+            for p in sorted((root/"cmdline-tools").glob("*/bin/"+exe), reverse=True):
+                if p.is_file(): return str(p)
+            legacy=root/"tools"/"bin"/exe
+            if legacy.is_file(): return str(legacy)
     return shutil.which(name)
 
 def run_command(args,timeout=15):
@@ -142,3 +147,15 @@ def device_overview():
             state="Connected phone"
         rows.append({"serial":serial,"state":state,"details":detail})
     return True,rows
+
+def create_avd(name, device="pixel_2", image="system-images;android-30;google_apis;x86_64"):
+    """Create an Android 11 x86_64 AVD from an installed SDK system image."""
+    import re
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,40}", name or ""):
+        return False,"AVD name must be 1-40 characters: letters, numbers, dot, dash or underscore."
+    manager=find_tool("avdmanager")
+    if not manager:
+        return False,"avdmanager not found. Install Android SDK Command-line Tools."
+    if name in list_avds():
+        return False,f"An AVD named {name} already exists."
+    return run_command([manager,"create","avd","-n",name,"-k",image,"-d",device,"--force"],120)
