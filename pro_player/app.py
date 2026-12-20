@@ -167,12 +167,20 @@ class ProPlayerApp:
         ttk.Label(row,text="Target emulator").pack(side="left")
         target_box=ttk.Combobox(row,textvariable=target,values=sdk.connected_devices(),state="readonly",width=24)
         target_box.pack(side="left",padx=8)
+        profile_row=ttk.Frame(win);profile_row.pack(fill="x",padx=16,pady=4)
+        ttk.Label(profile_row,text="Game profile").pack(side="left")
+        profile_name=tk.StringVar(value="Default")
+        profile_box=ttk.Combobox(profile_row,textvariable=profile_name,values=input_mapper.list_game_profiles(),width=22)
+        profile_box.pack(side="left",padx=8)
         speed_row=ttk.Frame(win);speed_row.pack(fill="x",padx=16,pady=4)
         ttk.Label(speed_row,text="Key repeat interval (ms)").pack(side="left")
         repeat_ms=tk.StringVar(value="120")
         ttk.Entry(speed_row,textvariable=repeat_ms,width=8).pack(side="left",padx=8)
         ttk.Label(speed_row,text="40-1000 ms; lower is faster",style="Sub.TLabel").pack(side="left")
-        profile=input_mapper.load_profile()
+        try:
+            profile=input_mapper.load_game_profile(profile_name.get())
+        except ValueError:
+            profile=input_mapper.load_profile()
         vars={}
         grid=ttk.LabelFrame(win,text="Mapping rules",padding=10);grid.pack(fill="x",padx=16,pady=8)
         ttk.Label(grid,text="Input").grid(row=0,column=0,sticky="w",padx=5)
@@ -218,15 +226,46 @@ class ProPlayerApp:
                 except ValueError as exc:
                     raise ValueError(trigger.upper()+": "+str(exc))
             return result
+        def load_named_profile():
+            if active["listener"] is not None:
+                messagebox.showwarning("Stop mapping","Stop the active mapper before changing profiles.",parent=win)
+                return
+            try:
+                loaded=input_mapper.load_game_profile(profile_name.get())
+                for trigger,var in vars.items():
+                    action=loaded[trigger]
+                    var.set(f'{action["type"]}:{action["value"]}')
+                status.set("Loaded game profile: "+profile_name.get())
+            except (ValueError,OSError) as exc:
+                messagebox.showerror("Game profile",str(exc),parent=win)
+
         def save():
             try:
                 mapping=collect()
+                names=input_mapper.save_game_profile(profile_name.get(),mapping)
                 input_mapper.save_profile(mapping)
-                status.set("Profile saved. Actions: Android key events and coordinate taps.")
+                profile_box["values"]=names
+                status.set("Saved game profile: "+profile_name.get())
                 return mapping
             except (ValueError,OSError) as exc:
-                messagebox.showerror("Invalid mapping",str(exc),parent=win)
+                messagebox.showerror("Invalid mapping or profile name",str(exc),parent=win)
                 return None
+
+        def delete_named_profile():
+            name=profile_name.get().strip()
+            if name=="Default":
+                messagebox.showinfo("Default profile","The Default profile is protected.",parent=win)
+                return
+            if not messagebox.askyesno("Delete profile",f"Delete game profile '{name}'?",parent=win):
+                return
+            try:
+                names=input_mapper.delete_game_profile(name)
+                profile_box["values"]=names
+                profile_name.set("Default")
+                load_named_profile()
+                status.set("Deleted profile: "+name)
+            except (ValueError,OSError) as exc:
+                messagebox.showerror("Delete profile",str(exc),parent=win)
         def start():
             if active["listener"] is not None:
                 status.set("Input mapping is already active.")
@@ -265,6 +304,8 @@ class ProPlayerApp:
                 listener.stop()
                 active["listener"]=None
             status.set("Mapping stopped.")
+        ttk.Button(profile_row,text="Load",command=load_named_profile).pack(side="left")
+        ttk.Button(profile_row,text="Delete",command=delete_named_profile).pack(side="left",padx=5)
         buttons=ttk.Frame(win);buttons.pack(fill="x",padx=16,pady=12)
         ttk.Button(buttons,text="Save profile",command=save).pack(side="left")
         ttk.Button(buttons,text="Start mapping",style="Accent.TButton",command=start).pack(side="left",padx=8)
