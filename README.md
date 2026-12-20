@@ -9,13 +9,14 @@ PRO PLAYER is a Windows desktop manager for the official Android Emulator. It is
 - Python/Tkinter desktop interface.
 - Android SDK, Emulator and ADB discovery on Windows.
 - Create Android 11 (API 30) Google APIs x86_64 AVDs when the matching system image is installed.
+- Delete a selected stopped AVD after confirmation; running AVDs are protected.
 - Multi-selection and launch of multiple AVDs.
 - Per-launch RAM, CPU core, resolution and GPU options.
 - Persistent settings stored in the user's Windows profile.
 - APK installation with explicit ADB target selection when multiple devices are connected.
 - Connected-device discovery, ADB server restart and basic Android device diagnostics.
 - Clean shutdown of a selected emulator instance, with physical devices protected from shutdown.
-- Instance monitor showing connected ADB targets and emulator boot state.
+- Instance monitor showing connected ADB targets, boot state, Android guest RAM usage and uptime.
 
 ## Windows requirements
 - Windows 10 or Windows 11, 64-bit.
@@ -46,7 +47,7 @@ Set `ANDROID_SDK_ROOT` if the SDK is installed in a non-standard location.
 - This development build has not yet been validated on a physical Windows PC. It is not a release-ready LDPlayer replacement.
 
 ## Roadmap
-1. Validate Windows AVD creation, launch options and ADB operations on a real PC.
+1. Validate Windows AVD creation, deletion, launch options and ADB operations on a real PC.
 2. Add live host CPU/RAM monitoring for emulator processes.
 3. Add functional keyboard/mouse mapping and game profiles.
 4. Build a Windows installer and run compatibility/performance tests.
