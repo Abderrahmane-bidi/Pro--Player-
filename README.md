@@ -19,7 +19,7 @@ PRO PLAYER is a Windows desktop manager for the official Android Emulator. It is
 - Instance monitor showing connected ADB targets, boot state, Android guest RAM usage and uptime.
 - Windows performance monitor showing host CPU/RAM and memory used by emulator processes.
 - Configurable keyboard/mouse mappings routed to a selected emulator.
-- Named game-control profiles can be loaded, saved, customized and deleted; the built-in Default profile is protected.
+- Named game-control profiles can be loaded, saved, customized, imported and exported as JSON, and deleted; the built-in Default profile is protected.
 - Keyboard keyevent mappings repeat while the physical key is held and stop on release; the repeat interval is configurable from 40 to 1000 ms. Mouse clicks can be mapped from a manually calibrated Windows desktop rectangle to Android display coordinates.
 
 ## Input mapper behavior and limitations
@@ -27,7 +27,7 @@ PRO PLAYER is a Windows desktop manager for the official Android Emulator. It is
 - Mouse clicks use the manually entered left/top/width/height of the emulator display area on the Windows desktop. PRO PLAYER reads the Android display size using ADB and scales pointer coordinates into Android pixels. Clicks outside the calibrated rectangle are ignored. If no calibration is saved, the configured fixed tap coordinates are used.
 - Global hooks do not suppress Windows input; key presses may also reach the focused Windows application.
 - Game compatibility and responsiveness require real Windows PC and in-game testing.
-- Named profiles currently store the same seven supported input triggers; per-game presets and import/export are not included yet.
+- Named profiles currently store the same seven supported input triggers. They can be shared as versioned PRO PLAYER JSON profile files; game-specific presets are not included yet.
 
 ## Windows requirements
 - Windows 10 or Windows 11, 64-bit.
