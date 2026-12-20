@@ -185,6 +185,25 @@ class ProPlayerApp:
             var=tk.StringVar(value=value);vars[trigger]=var
             ttk.Entry(grid,textvariable=var,width=34).grid(row=index,column=1,sticky="ew",padx=5,pady=3)
         grid.columnconfigure(1,weight=1)
+        calibration=input_mapper.load_mouse_calibration() or {"left":0,"top":0,"width":640,"height":480}
+        cal_box=ttk.LabelFrame(win,text="Mouse calibration — emulator display rectangle on Windows desktop",padding=8)
+        cal_box.pack(fill="x",padx=16,pady=6)
+        cal_vars={}
+        for col,(key,label) in enumerate((("left","Left"),("top","Top"),("width","Width"),("height","Height"))):
+            ttk.Label(cal_box,text=label).grid(row=0,column=col,sticky="w",padx=4)
+            var=tk.StringVar(value=str(calibration[key]))
+            cal_vars[key]=var
+            ttk.Entry(cal_box,textvariable=var,width=9).grid(row=1,column=col,padx=4,pady=3)
+        ttk.Label(win,text="Enter the emulator display area in Windows desktop pixels (not the outer title bar). Leave calibration unused to keep fixed tap coordinates.",style="Sub.TLabel",wraplength=580).pack(anchor="w",padx=18)
+        def save_calibration():
+            try:
+                result=input_mapper.save_mouse_calibration(*(int(cal_vars[k].get().strip()) for k in ("left","top","width","height")))
+                status.set("Mouse calibration saved: "+str(result))
+                return result
+            except (ValueError,OSError) as exc:
+                messagebox.showerror("Mouse calibration",str(exc),parent=win)
+                return None
+        ttk.Button(win,text="Save mouse calibration",command=save_calibration).pack(anchor="e",padx=18,pady=4)
         status=tk.StringVar(value="Mapping is inactive.")
         ttk.Label(win,textvariable=status,wraplength=570).pack(anchor="w",padx=16,pady=8)
         active={"listener":None}
@@ -222,7 +241,16 @@ class ProPlayerApp:
             except ValueError:
                 messagebox.showwarning("Repeat interval","Enter a value from 40 to 1000 milliseconds.",parent=win)
                 return
-            ok,result=input_mapper.start_listener(serial,mapping,interval_ms/1000.0)
+            try:
+                cal_values={k:int(cal_vars[k].get().strip()) for k in ("left","top","width","height")}
+                if cal_values["width"]>=20 and cal_values["height"]>=20:
+                    calibration_data=input_mapper.save_mouse_calibration(cal_values["left"],cal_values["top"],cal_values["width"],cal_values["height"])
+                else:
+                    calibration_data=None
+            except (ValueError,OSError) as exc:
+                messagebox.showerror("Mouse calibration",str(exc),parent=win)
+                return
+            ok,result=input_mapper.start_listener(serial,mapping,interval_ms/1000.0,calibration_data)
             if not ok:
                 status.set(str(result))
                 return
