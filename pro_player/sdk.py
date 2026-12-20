@@ -183,7 +183,7 @@ def device_metrics(serial):
 
 
 def delete_avd(name):
-    """Delete one stopped AVD by its validated name."""
+    """Delete one AVD only when no Android Emulator instance is running."""
     import re
     if not re.fullmatch(r"[A-Za-z0-9_.-]{1,40}", name or ""):
         return False,"Invalid AVD name."
@@ -193,36 +193,12 @@ def delete_avd(name):
     if adb:
         ok,out=run_command([adb,"devices"],20)
         if ok:
-            for line in out.splitlines()[1:]:
-                parts=line.split()
-                if len(parts)>=2 and parts[1]=="device" and parts[0].startswith("emulator-"):
-                    name_ok,current=run_command([adb,"-s",parts[0],"shell","getprop","ro.boot.qemu.avd_name"],10)
-                    if name_ok and current.strip()==name:
-                        return False,f"{name} is running. Stop the emulator before deleting it."
+            running=[line.split()[0] for line in out.splitlines()[1:]
+                     if len(line.split())>=2 and line.split()[1]=="device"
+                     and line.split()[0].startswith("emulator-")]
+            if running:
+                return False,"Stop all running Android Emulator instances before deleting an AVD."
     manager=find_tool("avdmanager")
     if not manager:
         return False,"avdmanager not found. Install Android SDK Command-line Tools."
     return run_command([manager,"delete","avd","-n",name],120)
-
-def host_metrics():
-    """Return Windows host CPU/RAM and Android Emulator process memory usage."""
-    try:
-        import psutil
-    except ImportError:
-        return False,"Host monitoring requires psutil. Install project requirements first."
-    try:
-        cpu=psutil.cpu_percent(interval=0.2)
-        memory=psutil.virtual_memory()
-        emulators=[]
-        for proc in psutil.process_iter(["pid","name","memory_info"]):
-            try:
-                name=(proc.info.get("name") or "").lower()
-                if name in {"emulator.exe","qemu-system-x86_64.exe","qemu-system-i386.exe"}:
-                    info=proc.info.get("memory_info")
-                    emulators.append({"pid":proc.info["pid"],"name":proc.info.get("name") or "Android Emulator","memory_mb":round(info.rss/(1024*1024)) if info else 0})
-            except (psutil.NoSuchProcess,psutil.AccessDenied,psutil.ZombieProcess):
-                continue
-        emulators.sort(key=lambda item:item["memory_mb"],reverse=True)
-        return True,{"cpu_percent":cpu,"memory_total_gb":round(memory.total/(1024**3),2),"memory_used_gb":round(memory.used/(1024**3),2),"memory_percent":memory.percent,"emulators":emulators}
-    except Exception as exc:
-        return False,f"Unable to read Windows host metrics: {exc}"
