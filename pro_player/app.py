@@ -49,11 +49,18 @@ class ProPlayerApp:
         ttk.Button(actions,text="Install APK",command=self.choose_apk).pack(side="left")
         ttk.Button(actions,text="ADB devices",command=self.show_devices).pack(side="left",padx=8)
         ttk.Button(actions,text="Restart ADB",command=self.restart_adb).pack(side="left")
+        target=ttk.Frame(outer);target.pack(fill="x",pady=(0,8))
+        ttk.Label(target,text="APK target device:").pack(side="left")
+        self.target_var=tk.StringVar()
+        self.target_box=ttk.Combobox(target,textvariable=self.target_var,state="readonly",width=28)
+        self.target_box.pack(side="left",padx=8)
+        ttk.Button(target,text="Refresh devices",command=self.refresh_devices).pack(side="left")
         ttk.Label(outer,text="Activity log").pack(anchor="w",pady=(4,5))
         self.log=tk.Text(outer,height=10,bg="#101c30",fg="#dce8ff",insertbackground="white",relief="flat",wrap="word")
         self.log.pack(fill="both",expand=True)
         self.write("PRO PLAYER ready. Select one or more AVDs.")
         self.write("Performance depends on host hardware and virtualization support.")
+        self.refresh_devices()
     def write(self,msg):
         self.log.insert("end",msg+"\n");self.log.see("end")
     def refresh_avds(self):
@@ -84,7 +91,9 @@ class ProPlayerApp:
             self.background(f"Launching {name}...",lambda n=name:sdk.launch_avd(n,**opts))
     def choose_apk(self):
         p=filedialog.askopenfilename(title="Select Android APK",filetypes=[("Android package","*.apk")])
-        if p:self.background(f"Installing {p}...",lambda:sdk.install_apk(p))
+        if p:
+            serial=self.target_var.get() or None
+            self.background(f"Installing APK on {serial or 'connected device'}...",lambda:sdk.install_apk(p,serial))
     def show_devices(self):self.write("ADB devices:\n"+sdk.adb_devices())
     def restart_adb(self):self.background("Restarting ADB...",sdk.restart_adb)
 
