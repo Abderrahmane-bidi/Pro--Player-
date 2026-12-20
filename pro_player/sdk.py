@@ -40,6 +40,18 @@ def adb_devices():
     ok,out=run_command([adb,"devices"],20)
     return out if ok else out or "Unable to run ADB."
 
+def connected_devices():
+    adb=find_tool("adb")
+    if not adb:return []
+    ok,out=run_command([adb,"devices"],20)
+    if not ok:return []
+    devices=[]
+    for line in out.splitlines()[1:]:
+        parts=line.split()
+        if len(parts)>=2 and parts[1]=="device":
+            devices.append(parts[0])
+    return devices
+
 def launch_avd(name,ram_mb=2048,cpu_cores=2,resolution="1280x720",gpu="auto"):
     emulator=find_tool("emulator")
     if not emulator:return False,"Android Emulator was not found. Install it from SDK Manager."
@@ -56,11 +68,20 @@ def launch_avd(name,ram_mb=2048,cpu_cores=2,resolution="1280x720",gpu="auto"):
         return True,f"Started {name} | RAM {ram_mb} MB | CPU {cpu_cores} | {resolution} | GPU {gpu}"
     except OSError as e:return False,str(e)
 
-def install_apk(apk_path):
+def install_apk(apk_path, serial=None):
     adb=find_tool("adb"); p=Path(apk_path)
     if not adb:return False,"ADB not found."
     if not p.is_file() or p.suffix.lower()!=".apk":return False,"Choose a valid .apk file."
-    return run_command([adb,"install","-r",str(p)],180)
+    devices=connected_devices()
+    if serial:
+        if serial not in devices:return False,"Selected device is not connected. Refresh ADB devices."
+    elif len(devices)==1:
+        serial=devices[0]
+    elif len(devices)>1:
+        return False,"More than one device is connected. Select a target device first."
+    else:
+        return False,"No connected Android device. Start an emulator first."
+    return run_command([adb,"-s",serial,"install","-r",str(p)],180)
 
 def restart_adb():
     adb=find_tool("adb")
