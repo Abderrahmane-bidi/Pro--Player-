@@ -11,7 +11,8 @@ PRO PLAYER is a desktop front end and manager for the official Android Emulator.
 - Multi-selection and launch of multiple AVDs.
 - Per-launch RAM, CPU core, resolution and GPU options.
 - Persistent settings stored in the user's home configuration folder.
-- APK installation and ADB device listing/restart.
+- APK installation with explicit ADB target selection when multiple devices are connected.
+- Connected-device discovery and ADB server restart.
 
 ## Requirements
 - Python 3.10+
