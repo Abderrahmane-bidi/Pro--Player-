@@ -141,14 +141,15 @@ class ProPlayerApp:
         win.geometry("680x360")
         win.configure(bg="#0b1220")
         ttk.Label(win,text="Connected Android instances",style="Title.TLabel").pack(anchor="w",padx=14,pady=12)
-        columns=("serial","state","details")
+        columns=("serial","state","details","memory","uptime")
         table=ttk.Treeview(win,columns=columns,show="headings",height=10)
-        table.heading("serial",text="ADB serial")
-        table.heading("state",text="State")
-        table.heading("details",text="Device details")
-        table.column("serial",width=130)
-        table.column("state",width=120)
-        table.column("details",width=390)
+        for column,label,width in [
+            ("serial","ADB serial",120),("state","State",90),
+            ("details","Device details",210),("memory","Android RAM",120),
+            ("uptime","Uptime (s)",90)
+        ]:
+            table.heading(column,text=label)
+            table.column(column,width=width)
         table.pack(fill="both",expand=True,padx=14,pady=6)
         def refresh():
             for item in table.get_children():
@@ -160,8 +161,14 @@ class ProPlayerApp:
                         self.write("Monitor error: "+str(rows))
                         return
                     for row in rows:
-                        table.insert("", "end", values=(row["serial"],row["state"],row["details"]))
-                    self.write(f"Instance monitor refreshed: {len(rows)} target(s).")
+                        metrics_ok,metrics=sdk.device_metrics(row["serial"]) if row["state"]=="Booted" or row["state"]=="Connected phone" else (False,{})
+                        if metrics_ok:
+                            memory=f'{metrics["memory_used_mb"]} / {metrics["memory_total_mb"]} MB'
+                            uptime=metrics["uptime_seconds"]
+                        else:
+                            memory="—";uptime="—"
+                        table.insert("", "end", values=(row["serial"],row["state"],row["details"],memory,uptime))
+                    self.write(f"Instance monitor refreshed: {len(rows)} target(s). RAM/uptime values are from Android guest systems.")
                 self.root.after(0,update)
                 return ok,f"{len(rows) if ok else rows} monitor result"
             self.background("Refreshing instance monitor...",task)
