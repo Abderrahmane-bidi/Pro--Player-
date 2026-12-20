@@ -110,3 +110,12 @@ def device_status(serial):
             if line.startswith(("MemTotal:","MemAvailable:")):
                 lines.append(line.strip())
     return True,"\\n".join(lines)
+
+def stop_device(serial):
+    """Request a clean shutdown of one connected emulator instance."""
+    adb=find_tool("adb")
+    if not adb:return False,"ADB not found."
+    if serial not in connected_devices():return False,"Selected device is not connected."
+    if not serial.startswith("emulator-"):
+        return False,"Stop is available only for Android Emulator instances, not physical phones."
+    return run_command([adb,"-s",serial,"emu","kill"],20)
