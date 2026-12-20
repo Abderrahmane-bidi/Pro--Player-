@@ -53,6 +53,7 @@ class ProPlayerApp:
         ttk.Button(actions,text="Restart ADB",command=self.restart_adb).pack(side="left")
         ttk.Button(actions,text="Instance monitor",command=self.open_instance_monitor).pack(side="left",padx=8)
         ttk.Button(actions,text="PC performance",command=self.open_host_monitor).pack(side="left",padx=8)
+        ttk.Button(actions,text="Keyboard & mouse",command=self.open_input_mapper).pack(side="left",padx=8)
         target=ttk.Frame(outer);target.pack(fill="x",pady=(0,8))
         ttk.Label(target,text="APK target device:").pack(side="left")
         self.target_var=tk.StringVar()
@@ -151,6 +152,81 @@ class ProPlayerApp:
         else:
             self.target_var.set("")
         self.write(f"ADB refresh: {len(devices)} connected device(s).")
+
+
+    def open_input_mapper(self):
+        from . import input_mapper
+        win=tk.Toplevel(self.root)
+        win.title("PRO PLAYER — Keyboard & mouse")
+        win.geometry("620x510")
+        win.configure(bg="#0b1220")
+        ttk.Label(win,text="Game controls",style="Title.TLabel").pack(anchor="w",padx=16,pady=(14,4))
+        ttk.Label(win,text="Global input mapping • Android ADB actions",style="Sub.TLabel").pack(anchor="w",padx=16,pady=(0,10))
+        target=tk.StringVar(value=self.target_var.get())
+        row=ttk.Frame(win);row.pack(fill="x",padx=16,pady=4)
+        ttk.Label(row,text="Target emulator").pack(side="left")
+        target_box=ttk.Combobox(row,textvariable=target,values=sdk.connected_devices(),state="readonly",width=24)
+        target_box.pack(side="left",padx=8)
+        profile=input_mapper.load_profile()
+        vars={}
+        grid=ttk.LabelFrame(win,text="Mapping rules",padding=10);grid.pack(fill="x",padx=16,pady=8)
+        ttk.Label(grid,text="Input").grid(row=0,column=0,sticky="w",padx=5)
+        ttk.Label(grid,text="Action (keyevent:19 or tap:640,360)").grid(row=0,column=1,sticky="w",padx=5)
+        triggers=[("w","W"),("a","A"),("s","S"),("d","D"),("space","Space"),("mouse_left","Mouse left"),("mouse_right","Mouse right")]
+        for index,(trigger,label) in enumerate(triggers,1):
+            ttk.Label(grid,text=label).grid(row=index,column=0,sticky="w",padx=5,pady=3)
+            action=profile.get(trigger,{"type":"keyevent","value":"19"})
+            value=f'{action["type"]}:{action["value"]}'
+            var=tk.StringVar(value=value);vars[trigger]=var
+            ttk.Entry(grid,textvariable=var,width=34).grid(row=index,column=1,sticky="ew",padx=5,pady=3)
+        grid.columnconfigure(1,weight=1)
+        status=tk.StringVar(value="Mapping is inactive.")
+        ttk.Label(win,textvariable=status,wraplength=570).pack(anchor="w",padx=16,pady=8)
+        active={"listener":None}
+        def collect():
+            result={}
+            for trigger,var in vars.items():
+                try:
+                    result[trigger]=input_mapper.parse_action(var.get())
+                except ValueError as exc:
+                    raise ValueError(trigger.upper()+": "+str(exc))
+            return result
+        def save():
+            try:
+                mapping=collect()
+                input_mapper.save_profile(mapping)
+                status.set("Profile saved. Actions: Android key events and coordinate taps.")
+                return mapping
+            except (ValueError,OSError) as exc:
+                messagebox.showerror("Invalid mapping",str(exc),parent=win)
+                return None
+        def start():
+            if active["listener"] is not None:
+                status.set("Input mapping is already active.")
+                return
+            serial=target.get().strip()
+            if not serial or not serial.startswith("emulator-"):
+                messagebox.showwarning("Choose emulator","Select a connected Android Emulator instance.",parent=win)
+                return
+            mapping=save()
+            if mapping is None:return
+            ok,result=input_mapper.start_listener(serial,mapping)
+            if not ok:
+                status.set(str(result))
+                return
+            active["listener"]=result
+            status.set("ACTIVE for "+serial+". Keyboard and mouse inputs are sent to Android. Stop mapping before editing.")
+        def stop():
+            listener=active["listener"]
+            if listener is not None:
+                listener.stop()
+                active["listener"]=None
+            status.set("Mapping stopped.")
+        buttons=ttk.Frame(win);buttons.pack(fill="x",padx=16,pady=12)
+        ttk.Button(buttons,text="Save profile",command=save).pack(side="left")
+        ttk.Button(buttons,text="Start mapping",style="Accent.TButton",command=start).pack(side="left",padx=8)
+        ttk.Button(buttons,text="Stop mapping",command=stop).pack(side="left")
+        win.protocol("WM_DELETE_WINDOW",lambda:(stop(),win.destroy()))
 
     def open_host_monitor(self):
         win=tk.Toplevel(self.root)
