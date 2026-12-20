@@ -36,6 +36,7 @@ class ProPlayerApp:
         self.avd_list.pack(side="left",fill="x",expand=True)
         side=ttk.Frame(box);side.pack(side="left",padx=(10,0),fill="y")
         ttk.Button(side,text="Refresh",command=self.refresh_avds).pack(fill="x",pady=2)
+        ttk.Button(side,text="Create Android 11 AVD",command=self.create_avd_dialog).pack(fill="x",pady=2)
         ttk.Button(side,text="Launch selected",style="Accent.TButton",command=self.launch_selected).pack(fill="x",pady=2)
         panel=ttk.LabelFrame(outer,text="Instance settings",padding=10);panel.pack(fill="x",pady=12)
         self.ram=tk.StringVar(value=str(self.settings["ram_mb"]));self.cpu=tk.StringVar(value=str(self.settings["cpu_cores"]))
@@ -71,6 +72,32 @@ class ProPlayerApp:
         for n in names:self.avd_list.insert("end",n)
         if names:self.avd_list.selection_set(0);self.write(f"Found {len(names)} AVD(s).")
         else:self.write("No AVD found. Create Android 11 x86_64 AVDs in Android Studio Device Manager.")
+    def create_avd_dialog(self):
+        win=tk.Toplevel(self.root)
+        win.title("Create Android 11 virtual device")
+        win.geometry("430x230")
+        win.configure(bg="#0b1220")
+        ttk.Label(win,text="New virtual device",style="Title.TLabel").pack(anchor="w",padx=16,pady=(16,8))
+        ttk.Label(win,text="AVD name").pack(anchor="w",padx=16)
+        name_var=tk.StringVar(value="PRO_Player_Android_11")
+        entry=ttk.Entry(win,textvariable=name_var,width=38)
+        entry.pack(fill="x",padx=16,pady=6)
+        ttk.Label(win,text="Image: Android 11 • Google APIs • x86_64",style="Sub.TLabel").pack(anchor="w",padx=16,pady=4)
+        ttk.Label(win,text="Install this system image in SDK Manager first.",style="Sub.TLabel").pack(anchor="w",padx=16)
+        def create():
+            name=name_var.get().strip()
+            if not name:
+                messagebox.showwarning("AVD name","Enter a device name.",parent=win)
+                return
+            win.destroy()
+            def task():
+                result=sdk.create_avd(name)
+                if result[0]:
+                    self.root.after(0,self.refresh_avds)
+                return result
+            self.background(f"Creating Android 11 AVD {name}...",task)
+        ttk.Button(win,text="Create AVD",style="Accent.TButton",command=create).pack(anchor="e",padx=16,pady=14)
+        entry.focus_set()
     def options(self):
         return {"ram_mb":int(self.ram.get()),"cpu_cores":int(self.cpu.get()),"resolution":self.res.get(),"gpu":self.gpu.get()}
     def save_preferences(self):
