@@ -49,6 +49,7 @@ class ProPlayerApp:
         ttk.Button(actions,text="Install APK",command=self.choose_apk).pack(side="left")
         ttk.Button(actions,text="ADB devices",command=self.show_devices).pack(side="left",padx=8)
         ttk.Button(actions,text="Restart ADB",command=self.restart_adb).pack(side="left")
+        ttk.Button(actions,text="Instance monitor",command=self.open_instance_monitor).pack(side="left",padx=8)
         target=ttk.Frame(outer);target.pack(fill="x",pady=(0,8))
         ttk.Label(target,text="APK target device:").pack(side="left")
         self.target_var=tk.StringVar()
@@ -107,6 +108,38 @@ class ProPlayerApp:
         else:
             self.target_var.set("")
         self.write(f"ADB refresh: {len(devices)} connected device(s).")
+    def open_instance_monitor(self):
+        win=tk.Toplevel(self.root)
+        win.title("PRO PLAYER — Instance monitor")
+        win.geometry("680x360")
+        win.configure(bg="#0b1220")
+        ttk.Label(win,text="Connected Android instances",style="Title.TLabel").pack(anchor="w",padx=14,pady=12)
+        columns=("serial","state","details")
+        table=ttk.Treeview(win,columns=columns,show="headings",height=10)
+        table.heading("serial",text="ADB serial")
+        table.heading("state",text="State")
+        table.heading("details",text="Device details")
+        table.column("serial",width=130)
+        table.column("state",width=120)
+        table.column("details",width=390)
+        table.pack(fill="both",expand=True,padx=14,pady=6)
+        def refresh():
+            for item in table.get_children():
+                table.delete(item)
+            def task():
+                ok,rows=sdk.device_overview()
+                def update():
+                    if not ok:
+                        self.write("Monitor error: "+str(rows))
+                        return
+                    for row in rows:
+                        table.insert("", "end", values=(row["serial"],row["state"],row["details"]))
+                    self.write(f"Instance monitor refreshed: {len(rows)} target(s).")
+                self.root.after(0,update)
+                return ok,f"{len(rows) if ok else rows} monitor result"
+            self.background("Refreshing instance monitor...",task)
+        ttk.Button(win,text="Refresh status",command=refresh).pack(anchor="e",padx=14,pady=10)
+        refresh()
     def show_devices(self):
         self.write("ADB devices:\\n"+sdk.adb_devices())
         self.refresh_devices()
