@@ -83,6 +83,29 @@ class InputMapperTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             input_mapper.save_game_profile("../unsafe",input_mapper.DEFAULT_PROFILE)
 
+
+    def test_game_profile_export_import_round_trip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            library=root/"game_profiles.json"
+            exported=root/"controls.json"
+            with patch.object(input_mapper,"PROFILE_LIBRARY_FILE",library), patch.object(input_mapper,"CONFIG_DIR",root):
+                profile={key:value.copy() for key,value in input_mapper.DEFAULT_PROFILE.items()}
+                profile["d"]={"type":"keyevent","value":"22"}
+                input_mapper.save_game_profile("Shooter",profile)
+                input_mapper.export_game_profile("Shooter",exported)
+                imported,names=input_mapper.import_game_profile(exported,"Shooter Imported")
+                self.assertEqual(imported,"Shooter Imported")
+                self.assertIn(imported,names)
+                self.assertEqual(input_mapper.load_game_profile(imported)["d"]["value"],"22")
+
+    def test_import_rejects_unknown_profile_format(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"bad.json"
+            path.write_text('{"format":"unknown","version":1}',encoding="utf-8")
+            with self.assertRaises(ValueError):
+                input_mapper.import_game_profile(path)
+
     def test_repeats_until_key_is_released(self):
         held, stop = threading.Event(), threading.Event()
         calls = []
