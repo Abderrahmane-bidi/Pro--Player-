@@ -1,118 +1,92 @@
 """PRO PLAYER desktop interface."""
 from __future__ import annotations
-
 import threading
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
-
-from . import __version__
-from . import sdk
-
+from tkinter import filedialog,messagebox,ttk
+from . import __version__,sdk
+from .config import load_settings,save_settings
 
 class ProPlayerApp:
-    def __init__(self, root: tk.Tk) -> None:
-        self.root = root
-        self.root.title(f"PRO PLAYER {__version__}")
-        self.root.geometry("820x560")
-        self.root.minsize(680, 460)
-        self.root.configure(bg="#0b1220")
-        self._style()
-        self._build()
-        self.refresh_avds()
-
-    def _style(self) -> None:
-        style = ttk.Style()
-        style.theme_use("clam")
-        style.configure("TFrame", background="#0b1220")
-        style.configure("TLabel", background="#0b1220", foreground="#e8eefc")
-        style.configure("Title.TLabel", font=("Segoe UI", 23, "bold"), foreground="#68a9ff")
-        style.configure("Sub.TLabel", foreground="#aab8d0")
-        style.configure("TButton", padding=9)
-        style.configure("Accent.TButton", background="#1769d2", foreground="white")
-        style.configure("TCombobox", padding=7)
-
-    def _build(self) -> None:
-        outer = ttk.Frame(self.root, padding=22)
-        outer.pack(fill="both", expand=True)
-        ttk.Label(outer, text="PRO PLAYER", style="Title.TLabel").pack(anchor="w")
-        ttk.Label(
-            outer, text="Android emulator manager • Android 11 • x86_64",
-            style="Sub.TLabel"
-        ).pack(anchor="w", pady=(2, 18))
-
-        sdk_path = sdk.find_sdk()
-        sdk_text = str(sdk_path) if sdk_path else "Android SDK not detected"
-        ttk.Label(outer, text=f"SDK: {sdk_text}", style="Sub.TLabel").pack(anchor="w", pady=(0, 14))
-
-        panel = ttk.LabelFrame(outer, text="Virtual devices", padding=14)
-        panel.pack(fill="x")
-        row = ttk.Frame(panel)
-        row.pack(fill="x")
-        self.avd_var = tk.StringVar()
-        self.avd_box = ttk.Combobox(row, textvariable=self.avd_var, state="readonly")
-        self.avd_box.pack(side="left", fill="x", expand=True, padx=(0, 8))
-        ttk.Button(row, text="Refresh", command=self.refresh_avds).pack(side="left")
-        ttk.Button(row, text="Launch emulator", style="Accent.TButton", command=self.launch).pack(side="left", padx=(8, 0))
-
-        actions = ttk.Frame(outer)
-        actions.pack(fill="x", pady=16)
-        ttk.Button(actions, text="Install APK", command=self.choose_apk).pack(side="left")
-        ttk.Button(actions, text="Show ADB devices", command=self.show_devices).pack(side="left", padx=8)
-        ttk.Button(actions, text="Restart ADB", command=self.restart_adb).pack(side="left")
-
-        ttk.Label(outer, text="Activity log").pack(anchor="w", pady=(6, 5))
-        self.log = tk.Text(
-            outer, height=12, bg="#101c30", fg="#dce8ff",
-            insertbackground="white", relief="flat", wrap="word"
-        )
-        self.log.pack(fill="both", expand=True)
-        self.write("PRO PLAYER started. Select an AVD to launch.")
-        self.write("If no devices appear, install Android Emulator + an Android 11 x86_64 image.")
-
-    def write(self, message: str) -> None:
-        self.log.insert("end", message + "\n")
-        self.log.see("end")
-
-    def refresh_avds(self) -> None:
-        names = sdk.list_avds()
-        self.avd_box["values"] = names
-        if names:
-            self.avd_var.set(names[0])
-            self.write(f"Found {len(names)} virtual device(s).")
-        else:
-            self.avd_var.set("")
-            self.write("No AVD found. Create one in Android Studio Device Manager.")
-
-    def _background(self, label: str, task) -> None:
+    def __init__(self,root):
+        self.root=root
+        root.title(f"PRO PLAYER {__version__}")
+        root.geometry("900x700");root.minsize(720,580);root.configure(bg="#0b1220")
+        self.settings=load_settings();self._style();self._build();self.refresh_avds()
+    def _style(self):
+        s=ttk.Style();s.theme_use("clam")
+        s.configure("TFrame",background="#0b1220")
+        s.configure("TLabel",background="#0b1220",foreground="#e8eefc")
+        s.configure("Title.TLabel",font=("Segoe UI",23,"bold"),foreground="#68a9ff")
+        s.configure("Sub.TLabel",foreground="#aab8d0")
+        s.configure("TButton",padding=8);s.configure("Accent.TButton",background="#1769d2",foreground="white")
+        s.configure("TLabelframe",background="#0b1220",foreground="#dce8ff")
+        s.configure("TLabelframe.Label",background="#0b1220",foreground="#68a9ff")
+    def _field(self,parent,label,var,values,row,col):
+        f=ttk.Frame(parent);f.grid(row=row,column=col,padx=6,pady=5,sticky="ew")
+        ttk.Label(f,text=label).pack(anchor="w")
+        ttk.Combobox(f,textvariable=var,values=values,state="readonly",width=13).pack(fill="x")
+        parent.columnconfigure(col,weight=1)
+    def _build(self):
+        outer=ttk.Frame(self.root,padding=20);outer.pack(fill="both",expand=True)
+        ttk.Label(outer,text="PRO PLAYER",style="Title.TLabel").pack(anchor="w")
+        ttk.Label(outer,text="Android 11 • x86_64 • Windows & Linux",style="Sub.TLabel").pack(anchor="w",pady=(2,12))
+        ttk.Label(outer,text=f"SDK: {sdk.find_sdk() or 'Android SDK not detected'}",style="Sub.TLabel").pack(anchor="w",pady=(0,10))
+        box=ttk.LabelFrame(outer,text="Virtual devices — select one or more",padding=10);box.pack(fill="x")
+        self.avd_list=tk.Listbox(box,height=4,selectmode=tk.EXTENDED,bg="#101c30",fg="#e8eefc",selectbackground="#1769d2",relief="flat",highlightthickness=0,exportselection=False)
+        self.avd_list.pack(side="left",fill="x",expand=True)
+        side=ttk.Frame(box);side.pack(side="left",padx=(10,0),fill="y")
+        ttk.Button(side,text="Refresh",command=self.refresh_avds).pack(fill="x",pady=2)
+        ttk.Button(side,text="Launch selected",style="Accent.TButton",command=self.launch_selected).pack(fill="x",pady=2)
+        panel=ttk.LabelFrame(outer,text="Instance settings",padding=10);panel.pack(fill="x",pady=12)
+        self.ram=tk.StringVar(value=str(self.settings["ram_mb"]));self.cpu=tk.StringVar(value=str(self.settings["cpu_cores"]))
+        self.res=tk.StringVar(value=self.settings["resolution"]);self.gpu=tk.StringVar(value=self.settings["gpu"])
+        self._field(panel,"RAM (MB)",self.ram,["1024","1536","2048","3072","4096","6144","8192"],0,0)
+        self._field(panel,"CPU cores",self.cpu,["1","2","3","4","6","8"],0,2)
+        self._field(panel,"Resolution",self.res,["960x540","1280x720","1600x900","1920x1080"],1,0)
+        self._field(panel,"GPU mode",self.gpu,["auto","host","swiftshader"],1,2)
+        ttk.Button(panel,text="Save settings",command=self.save_preferences).grid(row=1,column=4,padx=8,pady=5,sticky="ew")
+        actions=ttk.Frame(outer);actions.pack(fill="x",pady=(0,10))
+        ttk.Button(actions,text="Install APK",command=self.choose_apk).pack(side="left")
+        ttk.Button(actions,text="ADB devices",command=self.show_devices).pack(side="left",padx=8)
+        ttk.Button(actions,text="Restart ADB",command=self.restart_adb).pack(side="left")
+        ttk.Label(outer,text="Activity log").pack(anchor="w",pady=(4,5))
+        self.log=tk.Text(outer,height=10,bg="#101c30",fg="#dce8ff",insertbackground="white",relief="flat",wrap="word")
+        self.log.pack(fill="both",expand=True)
+        self.write("PRO PLAYER ready. Select one or more AVDs.")
+        self.write("Performance depends on host hardware and virtualization support.")
+    def write(self,msg):
+        self.log.insert("end",msg+"\n");self.log.see("end")
+    def refresh_avds(self):
+        names=sdk.list_avds();self.avd_list.delete(0,"end")
+        for n in names:self.avd_list.insert("end",n)
+        if names:self.avd_list.selection_set(0);self.write(f"Found {len(names)} AVD(s).")
+        else:self.write("No AVD found. Create Android 11 x86_64 AVDs in Android Studio Device Manager.")
+    def options(self):
+        return {"ram_mb":int(self.ram.get()),"cpu_cores":int(self.cpu.get()),"resolution":self.res.get(),"gpu":self.gpu.get()}
+    def save_preferences(self):
+        try:
+            self.settings=self.options();save_settings(self.settings);self.write("Settings saved.")
+        except (ValueError,OSError) as e:messagebox.showerror("Invalid settings",str(e))
+    def background(self,label,task):
         self.write(label)
         def worker():
-            result = task()
-            ok, output = result
-            self.root.after(0, lambda: self.write(("OK: " if ok else "ERROR: ") + (output or "Done.")))
-        threading.Thread(target=worker, daemon=True).start()
+            try:ok,out=task()
+            except Exception as e:ok,out=False,str(e)
+            self.root.after(0,lambda:self.write(("OK: " if ok else "ERROR: ")+(out or "Done.")))
+        threading.Thread(target=worker,daemon=True).start()
+    def launch_selected(self):
+        ids=self.avd_list.curselection()
+        if not ids:messagebox.showwarning("No AVD","Select at least one virtual device.");return
+        try:opts=self.options();save_settings(opts)
+        except (ValueError,OSError) as e:messagebox.showerror("Invalid settings",str(e));return
+        for i in ids:
+            name=self.avd_list.get(i)
+            self.background(f"Launching {name}...",lambda n=name:sdk.launch_avd(n,**opts))
+    def choose_apk(self):
+        p=filedialog.askopenfilename(title="Select Android APK",filetypes=[("Android package","*.apk")])
+        if p:self.background(f"Installing {p}...",lambda:sdk.install_apk(p))
+    def show_devices(self):self.write("ADB devices:\n"+sdk.adb_devices())
+    def restart_adb(self):self.background("Restarting ADB...",sdk.restart_adb)
 
-    def launch(self) -> None:
-        name = self.avd_var.get()
-        if not name:
-            messagebox.showwarning("No virtual device", "Create or select an Android Virtual Device first.")
-            return
-        self._background(f"Launching {name}...", lambda: sdk.launch_avd(name))
-
-    def choose_apk(self) -> None:
-        path = filedialog.askopenfilename(
-            title="Select Android APK", filetypes=[("Android package", "*.apk")]
-        )
-        if path:
-            self._background(f"Installing {path}...", lambda: sdk.install_apk(path))
-
-    def show_devices(self) -> None:
-        self.write("ADB devices:\n" + sdk.adb_devices())
-
-    def restart_adb(self) -> None:
-        self._background("Restarting ADB server...", sdk.restart_adb)
-
-
-def main() -> None:
-    root = tk.Tk()
-    ProPlayerApp(root)
-    root.mainloop()
+def main():
+    root=tk.Tk();ProPlayerApp(root);root.mainloop()
