@@ -56,6 +56,7 @@ class ProPlayerApp:
         self.target_box.pack(side="left",padx=8)
         ttk.Button(target,text="Refresh devices",command=self.refresh_devices).pack(side="left")
         ttk.Button(target,text="Device info",command=self.show_device_info).pack(side="left",padx=6)
+        ttk.Button(target,text="Stop emulator",command=self.stop_selected_device).pack(side="left",padx=6)
         ttk.Label(outer,text="Activity log").pack(anchor="w",pady=(4,5))
         self.log=tk.Text(outer,height=10,bg="#101c30",fg="#dce8ff",insertbackground="white",relief="flat",wrap="word")
         self.log.pack(fill="both",expand=True)
@@ -102,6 +103,20 @@ class ProPlayerApp:
             messagebox.showwarning("No device","Connect or start an Android emulator first.")
             return
         self.background(f"Reading device information: {serial}",lambda:sdk.device_status(serial))
+    def stop_selected_device(self):
+        serial=self.target_var.get()
+        if not serial:
+            messagebox.showwarning("No device","Select a connected emulator first.")
+            return
+        if not serial.startswith("emulator-"):
+            messagebox.showwarning("Physical device","This action only stops emulator instances, not physical phones.")
+            return
+        if messagebox.askyesno("Stop emulator",f"Shut down {serial}?"):
+            def task():
+                result=sdk.stop_device(serial)
+                self.root.after(1500,self.refresh_devices)
+                return result
+            self.background(f"Stopping {serial}...",task)
     def restart_adb(self):
         def task():
             result=sdk.restart_adb()
