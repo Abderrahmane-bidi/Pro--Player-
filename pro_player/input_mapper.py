@@ -23,7 +23,7 @@ DEFAULT_PROFILE = {
 def _clean_profile_name(name: str) -> str:
     name=str(name).strip()
     if not name or len(name)>32 or any(ch in name for ch in '\\\\/:*?"<>|'):
-        raise ValueError("Profile name must be 1-32 characters and cannot contain \\\\/:*?\\"<>|.")
+        raise ValueError("Invalid profile name. Use 1-32 characters and avoid filename-reserved symbols.")
     return name
 
 def _default_library() -> dict:
