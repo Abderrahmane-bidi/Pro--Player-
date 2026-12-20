@@ -18,8 +18,14 @@ PRO PLAYER is a Windows desktop manager for the official Android Emulator. It is
 - Clean shutdown of a selected emulator instance, with physical devices protected from shutdown.
 - Instance monitor showing connected ADB targets, boot state, Android guest RAM usage and uptime.
 - Windows performance monitor showing host CPU/RAM and memory used by emulator processes.
-- Configurable global keyboard/mouse input mappings to Android ADB key events and fixed-coordinate touch taps, with per-emulator selection and explicit start/stop controls.
-- Initial mapper sends discrete ADB key events (not continuous held keys); mouse buttons trigger configured fixed screen-coordinate taps. Global hooks do not suppress Windows input. Game compatibility and coordinate calibration still require real-device testing.
+- Configurable keyboard/mouse mappings routed to a selected emulator.
+- Keyboard keyevent mappings repeat while the physical key is held and stop on release; mouse buttons trigger configured fixed-coordinate taps.
+
+## Input mapper behavior and limitations
+- Held-key movement is approximated by sending repeated discrete Android key events (default interval: 120 ms). It is not a true Android key-down/key-up stream, so some games may not respond like they do to LDPlayer's native keymapping.
+- Mouse buttons send taps to configured fixed screen coordinates. Actual pointer-to-screen conversion and an on-screen coordinate calibration tool are not implemented yet.
+- Global hooks do not suppress Windows input; key presses may also reach the focused Windows application.
+- Game compatibility and responsiveness require real Windows PC and in-game testing.
 
 ## Windows requirements
 - Windows 10 or Windows 11, 64-bit.
@@ -37,9 +43,9 @@ Or:
     python main.py
 
 ## Windows portable build
-Run `scripts\\build_windows.bat` on a Windows PC with Python 3.10+ and an internet connection. The output is created under `dist\\PRO PLAYER\\`. The GitHub Actions workflow can also build a Windows ZIP when manually dispatched or when a version tag is pushed. The ZIP packages the desktop frontend only; it does not bundle Android SDK, emulator binaries, Android system images, or a standalone Android engine.
+Run scripts/build_windows.bat on a Windows PC with Python 3.10+ and an internet connection. The output is created under dist/PRO PLAYER/. The GitHub Actions workflow can also build a Windows ZIP when manually dispatched or when a version tag is pushed. The ZIP packages the desktop frontend only; it does not bundle Android SDK, emulator binaries, Android system images, or a standalone Android engine.
 
-Set `ANDROID_SDK_ROOT` if the SDK is installed in a non-standard location.
+Set ANDROID_SDK_ROOT if the SDK is installed in a non-standard location.
 
 ## Limitations
 - Emulator launch settings and performance depend on the installed emulator version and host hardware.
@@ -51,8 +57,8 @@ Set `ANDROID_SDK_ROOT` if the SDK is installed in a non-standard location.
 
 ## Roadmap
 1. Validate Windows AVD creation, deletion, launch options and ADB operations on a real PC.
-2. Add live host CPU/RAM monitoring for emulator processes.
-3. Extend keyboard/mouse controls with held-key support, touch calibration, and game-specific profiles.
+2. Add pointer-to-screen touch calibration and game-specific control profiles.
+3. Improve input delivery and compatibility, then test supported games on Windows.
 4. Build a Windows installer and run compatibility/performance tests.
 
 ## Platform scope
