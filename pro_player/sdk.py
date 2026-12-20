@@ -76,7 +76,19 @@ def launch_avd(name: str) -> tuple[bool, str]:
     emulator = find_tool("emulator")
     if not emulator:
         return False, "Android Emulator was not found. Install it from Android SDK Manager."
-    return run_command([emulator, "-avd", name], timeout=5)
+    try:
+        options = {}
+        if os.name == "nt":
+            options["creationflags"] = (
+                getattr(subprocess, "DETACHED_PROCESS", 0)
+                | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+            )
+        else:
+            options["start_new_session"] = True
+        subprocess.Popen([emulator, "-avd", name], **options)
+        return True, f"Emulator process started for AVD: {name}"
+    except OSError as exc:
+        return False, str(exc)
 
 
 def install_apk(apk_path: str) -> tuple[bool, str]:
