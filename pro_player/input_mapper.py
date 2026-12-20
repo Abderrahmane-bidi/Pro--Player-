@@ -6,6 +6,7 @@ from .config import CONFIG_DIR
 from . import sdk
 
 PROFILE_FILE = CONFIG_DIR / "game_controls.json"
+CALIBRATION_FILE = CONFIG_DIR / "mouse_calibration.json"
 REPEAT_INTERVAL_SECONDS = 0.12
 DEFAULT_PROFILE = {
     "w": {"type": "keyevent", "value": "19"},
@@ -62,6 +63,54 @@ def save_profile(profile: dict) -> None:
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
     PROFILE_FILE.write_text(json.dumps(clean, indent=2), encoding="utf-8")
 
+
+
+def load_mouse_calibration() -> dict | None:
+    """Load the desktop rectangle occupied by the emulator display."""
+    try:
+        data=json.loads(CALIBRATION_FILE.read_text(encoding="utf-8"))
+        left,top,width,height=(int(data[k]) for k in ("left","top","width","height"))
+        if width<20 or height<20 or width>20000 or height>20000:
+            return None
+        return {"left":left,"top":top,"width":width,"height":height}
+    except (OSError,ValueError,TypeError,KeyError):
+        return None
+
+def save_mouse_calibration(left,top,width,height) -> dict:
+    values={"left":int(left),"top":int(top),"width":int(width),"height":int(height)}
+    if values["width"]<20 or values["height"]<20 or values["width"]>20000 or values["height"]>20000:
+        raise ValueError("Emulator window width and height must be 20-20000 pixels.")
+    if abs(values["left"])>50000 or abs(values["top"])>50000:
+        raise ValueError("Desktop left/top values are outside the supported range.")
+    CONFIG_DIR.mkdir(parents=True,exist_ok=True)
+    CALIBRATION_FILE.write_text(json.dumps(values,indent=2),encoding="utf-8")
+    return values
+
+def map_pointer_to_android(mouse_x:int,mouse_y:int,calibration:dict,screen_width:int,screen_height:int):
+    """Scale a desktop pointer coordinate into Android display pixels."""
+    left,top=int(calibration["left"]),int(calibration["top"])
+    width,height=int(calibration["width"]),int(calibration["height"])
+    if width<=0 or height<=0 or screen_width<=0 or screen_height<=0:
+        raise ValueError("Calibration and Android display dimensions must be positive.")
+    if not (left<=mouse_x<left+width and top<=mouse_y<top+height):
+        return None
+    x=round((mouse_x-left)*screen_width/width)
+    y=round((mouse_y-top)*screen_height/height)
+    return min(screen_width-1,max(0,x)),min(screen_height-1,max(0,y))
+
+def dispatch_pointer_tap(serial:str,mouse_x:int,mouse_y:int,calibration:dict):
+    """Map a desktop click into the selected emulator's Android display."""
+    if not serial.startswith("emulator-") or serial not in sdk.connected_devices():
+        return False,"Select a connected Android Emulator instance."
+    ok,size=sdk.display_size(serial)
+    if not ok:return False,size
+    point=map_pointer_to_android(mouse_x,mouse_y,calibration,*size)
+    if point is None:return False,"Click was outside the calibrated emulator display."
+    adb=sdk.find_tool("adb")
+    if not adb:return False,"ADB not found."
+    x,y=point
+    return sdk.run_command([adb,"-s",serial,"shell","input","tap",str(x),str(y)],10)
+
 def dispatch_action(serial: str, trigger: str, profile: dict | None = None):
     """Send one configured action to a connected Android emulator."""
     if not serial.startswith("emulator-") or serial not in sdk.connected_devices():
@@ -100,7 +149,7 @@ class InputListener:
         for worker in self.workers:
             worker.join(timeout=0.2)
 
-def start_listener(serial: str, profile: dict, repeat_interval: float = REPEAT_INTERVAL_SECONDS):
+def start_listener(serial: str, profile: dict, repeat_interval: float = REPEAT_INTERVAL_SECONDS, calibration: dict | None = None):
     """Listen globally without suppressing host input; route actions to one emulator."""
     if not serial.startswith("emulator-") or serial not in sdk.connected_devices():
         return False, "Select a connected Android Emulator instance."
@@ -154,7 +203,10 @@ def start_listener(serial: str, profile: dict, repeat_interval: float = REPEAT_I
             return
         trigger = "mouse_left" if button == mouse.Button.left else "mouse_right" if button == mouse.Button.right else None
         if trigger in profile:
-            send_once(trigger)
+            if calibration is not None:
+                threading.Thread(target=dispatch_pointer_tap,args=(serial,int(x),int(y),calibration),daemon=True).start()
+            else:
+                send_once(trigger)
 
     key_listener = keyboard.Listener(on_press=on_press, on_release=on_release)
     mouse_listener = mouse.Listener(on_click=on_click)
