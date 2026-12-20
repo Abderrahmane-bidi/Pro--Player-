@@ -90,5 +90,17 @@ class EmulatorValidationTests(unittest.TestCase):
         self.assertEqual(rows[0]["state"], "Booted")
 
 
+    @patch("pro_player.sdk.find_tool", return_value="/fake/adb")
+    @patch("pro_player.sdk.connected_devices", return_value=["emulator-5554"])
+    @patch("pro_player.sdk.run_command", side_effect=[(True,"MemTotal: 2048000 kB\\nMemAvailable: 1024000 kB"),(True,"3600.00 7200.00")])
+    def test_device_metrics_reports_android_guest_memory(self, _command, _devices, _tool):
+        ok, metrics = sdk.device_metrics("emulator-5554")
+        self.assertTrue(ok)
+        self.assertEqual(metrics["memory_total_mb"], 2000)
+        self.assertEqual(metrics["memory_used_mb"], 1000)
+        self.assertEqual(metrics["memory_available_mb"], 1000)
+        self.assertEqual(metrics["uptime_seconds"], "3600.00")
+
+
 if __name__ == "__main__":
     unittest.main()
