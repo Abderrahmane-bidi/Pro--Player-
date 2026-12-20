@@ -75,6 +75,30 @@ def save_game_profile(name: str, profile: dict) -> list[str]:
     PROFILE_LIBRARY_FILE.write_text(json.dumps(data,indent=2),encoding="utf-8")
     return sorted(data,key=str.casefold)
 
+
+def export_game_profile(name: str, destination) -> dict:
+    name=_clean_profile_name(name)
+    payload={"format":"pro-player-game-controls","version":1,"name":name,"mappings":load_game_profile(name)}
+    from pathlib import Path
+    path=Path(destination)
+    path.write_text(json.dumps(payload,indent=2),encoding="utf-8")
+    return payload
+
+def import_game_profile(source, name: str | None = None) -> tuple[str,list[str]]:
+    from pathlib import Path
+    try:
+        payload=json.loads(Path(source).read_text(encoding="utf-8"))
+    except (OSError,ValueError,TypeError) as exc:
+        raise ValueError("Could not read a valid profile file: "+str(exc))
+    if not isinstance(payload,dict) or payload.get("format")!="pro-player-game-controls" or payload.get("version")!=1:
+        raise ValueError("Unsupported PRO PLAYER profile file.")
+    chosen=_clean_profile_name(name or payload.get("name","Imported"))
+    mappings=payload.get("mappings")
+    if not isinstance(mappings,dict):
+        raise ValueError("Profile file has no valid mappings.")
+    names=save_game_profile(chosen,mappings)
+    return chosen,names
+
 def delete_game_profile(name: str) -> list[str]:
     name=_clean_profile_name(name)
     if name=="Default":
