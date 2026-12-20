@@ -1,110 +1,69 @@
-"""Android SDK and ADB discovery helpers."""
+"""Android SDK and ADB discovery and emulator control."""
 from __future__ import annotations
-
-import os
-import shutil
-import subprocess
+import os, shutil, subprocess
 from pathlib import Path
 
+def _candidates():
+    values=[os.environ[k] for k in ("ANDROID_SDK_ROOT","ANDROID_HOME") if os.environ.get(k)]
+    h=Path.home()
+    values += [str(h/"AppData/Local/Android/Sdk"),str(h/"Android/Sdk"),str(h/"Library/Android/sdk")]
+    return [Path(v).expanduser() for v in values]
 
-def _candidates() -> list[Path]:
-    values: list[str] = []
-    for key in ("ANDROID_SDK_ROOT", "ANDROID_HOME"):
-        if os.environ.get(key):
-            values.append(os.environ[key])
-    home = Path.home()
-    values.extend([
-        str(home / "AppData/Local/Android/Sdk"),
-        str(home / "Android/Sdk"),
-        str(home / "Library/Android/sdk"),
-    ])
-    return [Path(value).expanduser() for value in values]
+def find_sdk():
+    for p in _candidates():
+        if p.is_dir() and (p/"platform-tools").is_dir(): return p
+    adb=shutil.which("adb")
+    return Path(adb).resolve().parent.parent if adb else None
 
-
-def find_sdk() -> Path | None:
-    for path in _candidates():
-        if path.is_dir() and (path / "platform-tools").is_dir():
-            return path
-    adb = shutil.which("adb")
-    if adb:
-        return Path(adb).resolve().parent.parent
-    return None
-
-
-def find_tool(name: str) -> str | None:
-    sdk = find_sdk()
-    executable = name + (".exe" if os.name == "nt" else "")
-    if sdk:
-        locations = [
-            sdk / "emulator" / executable,
-            sdk / "platform-tools" / executable,
-        ]
-        for path in locations:
-            if path.is_file():
-                return str(path)
+def find_tool(name):
+    root=find_sdk(); exe=name+(".exe" if os.name=="nt" else "")
+    if root:
+        for p in (root/"emulator"/exe,root/"platform-tools"/exe):
+            if p.is_file(): return str(p)
     return shutil.which(name)
 
-
-def run_command(args: list[str], timeout: int = 15) -> tuple[bool, str]:
+def run_command(args,timeout=15):
     try:
-        completed = subprocess.run(
-            args, capture_output=True, text=True, timeout=timeout, check=False
-        )
-        output = (completed.stdout or "") + (completed.stderr or "")
-        return completed.returncode == 0, output.strip()
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        return False, str(exc)
+        p=subprocess.run(args,capture_output=True,text=True,timeout=timeout,check=False)
+        return p.returncode==0,((p.stdout or "")+(p.stderr or "")).strip()
+    except (OSError,subprocess.TimeoutExpired) as e: return False,str(e)
 
+def list_avds():
+    tool=find_tool("emulator")
+    if not tool:return []
+    ok,out=run_command([tool,"-list-avds"])
+    return [x.strip() for x in out.splitlines() if x.strip()] if ok else []
 
-def list_avds() -> list[str]:
-    emulator = find_tool("emulator")
-    if not emulator:
-        return []
-    ok, output = run_command([emulator, "-list-avds"])
-    return [line.strip() for line in output.splitlines() if line.strip()] if ok else []
+def adb_devices():
+    adb=find_tool("adb")
+    if not adb:return "ADB not found. Install Android SDK Platform-Tools."
+    ok,out=run_command([adb,"devices"],20)
+    return out if ok else out or "Unable to run ADB."
 
-
-def adb_devices() -> str:
-    adb = find_tool("adb")
-    if not adb:
-        return "ADB not found. Install Android SDK Platform-Tools."
-    ok, output = run_command([adb, "devices"], timeout=20)
-    return output if ok else output or "Unable to run ADB."
-
-
-def launch_avd(name: str) -> tuple[bool, str]:
-    emulator = find_tool("emulator")
-    if not emulator:
-        return False, "Android Emulator was not found. Install it from Android SDK Manager."
+def launch_avd(name,ram_mb=2048,cpu_cores=2,resolution="1280x720",gpu="auto"):
+    emulator=find_tool("emulator")
+    if not emulator:return False,"Android Emulator was not found. Install it from SDK Manager."
+    if name not in list_avds():return False,f"Unknown AVD: {name}"
+    if not 512<=int(ram_mb)<=8192 or not 1<=int(cpu_cores)<=8:return False,"RAM must be 512-8192 MB and CPU cores 1-8."
+    if resolution not in {"960x540","1280x720","1600x900","1920x1080"}:return False,"Unsupported resolution."
+    if gpu not in {"auto","host","swiftshader"}:return False,"Unsupported GPU mode."
+    args=[emulator,"-avd",name,"-memory",str(int(ram_mb)),"-cores",str(int(cpu_cores)),"-skin",resolution,"-gpu",gpu]
     try:
-        options = {}
-        if os.name == "nt":
-            options["creationflags"] = (
-                getattr(subprocess, "DETACHED_PROCESS", 0)
-                | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-            )
-        else:
-            options["start_new_session"] = True
-        subprocess.Popen([emulator, "-avd", name], **options)
-        return True, f"Emulator process started for AVD: {name}"
-    except OSError as exc:
-        return False, str(exc)
+        opts={}
+        if os.name=="nt":opts["creationflags"]=getattr(subprocess,"DETACHED_PROCESS",0)|getattr(subprocess,"CREATE_NEW_PROCESS_GROUP",0)
+        else:opts["start_new_session"]=True
+        subprocess.Popen(args,**opts)
+        return True,f"Started {name} | RAM {ram_mb} MB | CPU {cpu_cores} | {resolution} | GPU {gpu}"
+    except OSError as e:return False,str(e)
 
+def install_apk(apk_path):
+    adb=find_tool("adb"); p=Path(apk_path)
+    if not adb:return False,"ADB not found."
+    if not p.is_file() or p.suffix.lower()!=".apk":return False,"Choose a valid .apk file."
+    return run_command([adb,"install","-r",str(p)],180)
 
-def install_apk(apk_path: str) -> tuple[bool, str]:
-    adb = find_tool("adb")
-    if not adb:
-        return False, "ADB not found. Install Android SDK Platform-Tools."
-    path = Path(apk_path)
-    if not path.is_file() or path.suffix.lower() != ".apk":
-        return False, "Choose a valid .apk file."
-    return run_command([adb, "install", "-r", str(path)], timeout=180)
-
-
-def restart_adb() -> tuple[bool, str]:
-    adb = find_tool("adb")
-    if not adb:
-        return False, "ADB not found."
-    first_ok, first_output = run_command([adb, "kill-server"])
-    second_ok, second_output = run_command([adb, "start-server"], timeout=30)
-    return second_ok, "\n".join(x for x in (first_output, second_output) if x)
+def restart_adb():
+    adb=find_tool("adb")
+    if not adb:return False,"ADB not found."
+    run_command([adb,"kill-server"])
+    return run_command([adb,"start-server"],30)
